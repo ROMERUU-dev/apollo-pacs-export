@@ -40,7 +40,10 @@ html.portal-html, html.portal-html body { background: #f2f6fa; color: #13253d; }
 .portal-logo { display: block; width: auto; height: auto; max-height: 56px; max-width: min(100%, 330px); object-fit: contain; }
 .portal-logo-text { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; color: var(--p-primary); }
 .portal-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--p-border); border-radius: 999px; background: #fff; color: var(--p-primary); font-size: 12px; font-weight: 600; white-space: nowrap; }
-@media (max-width: 480px) { .portal-logo { max-height: 44px; max-width: min(100%, 230px); } .portal-tag { font-size: 11.5px; padding: 5px 9px; } }
+.portal-header-actions { display: inline-flex; align-items: center; gap: 8px; }
+.portal-lang { padding: 6px 10px; border: 1px solid var(--p-border); border-radius: 999px; background: #fff; color: var(--p-primary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.portal-lang:focus-visible { outline: 2px solid var(--p-primary); outline-offset: 2px; }
+@media (max-width: 480px) { .portal-logo { max-height: 44px; max-width: min(100%, 230px); } .portal-tag, .portal-lang { font-size: 11.5px; padding: 5px 9px; } }
 
 .portal-card { min-width: 0; padding: clamp(20px, 4vw, 36px); border: 1px solid var(--p-border); border-radius: var(--p-radius); background: var(--p-surface); box-shadow: var(--p-shadow); overflow-wrap: anywhere; }
 
@@ -124,7 +127,7 @@ html.portal-html, html.portal-html body { background: #f2f6fa; color: #13253d; }
   .portal-rise, .portal-bg::before, .portal-bg::after, .sk { animation: none; }
   .portal-cta, .portal-cta svg { transition: none; }
 }
-@media print { .portal-bg, .portal-cta, .portal-tag, .portal-session { display: none; } .portal-card { box-shadow: none; } }
+@media print { .portal-bg, .portal-cta, .portal-tag, .portal-lang, .portal-session { display: none; } .portal-card { box-shadow: none; } }
 
 /* Compuerta de identidad */
 .portal-gate-icon { width: 48px; height: 48px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 14px; color: var(--p-accent); background: color-mix(in srgb, var(--p-accent) 12%, #fff); }

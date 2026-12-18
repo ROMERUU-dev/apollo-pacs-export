@@ -47,7 +47,7 @@ export function QuotePatientDialog({ onClose, onSelect }: { onClose: () => void;
       second_last_name: String(data.second_last_name ?? '').trim().replace(/\s+/g, ' ') || null,
       birth_date: data.birth_date, sex: data.sex, phone: String(data.phone ?? '').trim() || null,
       email: String(data.email ?? '').trim() || null,
-      preferred_language: data.english_speaker === 'on' ? 'en' : 'es',
+      language: data.english_speaker === 'on' ? 'en' : 'es',
     };
     if (!value.first_name || !value.last_name || !value.birth_date) { setError('Completa nombre, apellido paterno y fecha de nacimiento.'); return; }
     if (new Date(String(value.birth_date)) > new Date()) { setError('La fecha de nacimiento no puede estar en el futuro.'); return; }

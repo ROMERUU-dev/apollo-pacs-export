@@ -26,6 +26,7 @@ export type Lang = 'es' | 'en';
  * browser; once the API answers, the language registered at reception wins. */
 const TEXTS = {
   es: {
+    switchTo: 'English', switchLabel: 'Switch to English',
     locale: 'es-MX', title: 'Resultados', secure: 'Entrega segura', secureTitle: 'Enlace personal y cifrado', loading: 'Cargando tus resultados',
     legalNav: 'Información legal y contacto', privacy: 'Aviso de privacidad', tel: 'Tel.', powered: 'Tecnología',
     gateEyebrow: 'Antes de continuar', gateTitle: 'Confirma la identidad del paciente',
@@ -54,6 +55,7 @@ const TEXTS = {
     session: 'Sesión activa', until: 'hasta las', sessionTail: 'Si se cierra, vuelve a abrir el enlace que recibiste por WhatsApp.',
   },
   en: {
+    switchTo: 'Español', switchLabel: 'Cambiar a español',
     locale: 'en-US', title: 'Results', secure: 'Secure delivery', secureTitle: 'Personal, encrypted link', loading: 'Loading your results',
     legalNav: 'Legal information and contact', privacy: 'Privacy notice', tel: 'Phone', powered: 'Powered by',
     gateEyebrow: 'Before you continue', gateTitle: "Confirm the patient's identity",
@@ -73,7 +75,7 @@ const TEXTS = {
     expiredTitle: 'This link is no longer active', expiredText: 'Links are personal and expire after 72 hours, or close if opened in another session.',
     lockedTitle: 'For your safety, this link was disabled', lockedText: "The attempts to confirm the patient's identity ran out. Request a new link and try again.",
     otherTitle: 'We could not load your results', otherText: 'Check your connection and try again in a few minutes.',
-    newLink: 'Request a new link on WhatsApp', keyword: 'Revisar Estudios', writeHint: 'Send', writeHintTail: 'and we will reply with a new link.', callHint: 'You can also call',
+    newLink: 'Request a new link on WhatsApp', keyword: 'My results', writeHint: 'Send', writeHintTail: 'and we will reply with a new link.', callHint: 'You can also call',
     ready: 'Your results are ready', hello: 'Hello', study: 'Imaging study', seeImages: 'See my images',
     viewerHint: 'The image viewer opens. You can zoom, scroll and switch series with your fingers or the mouse.',
     report: 'Report', signed: 'Signed', inProgress: 'In progress', signedOn: 'Signed on',
@@ -88,7 +90,20 @@ function browserLang(): Lang {
   return typeof navigator !== 'undefined' && (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'es';
 }
 
-function langOf(data?: PortalData): Lang {
+const LANG_KEY = 'apollo-portal-lang';
+
+/** The patient's own choice (toggle) wins, then the language registered at reception, then the browser. */
+function storedLang(): Lang | undefined {
+  try {
+    const value = window.localStorage.getItem(LANG_KEY);
+    return value === 'en' || value === 'es' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function langOf(data?: PortalData, chosen?: Lang): Lang {
+  if (chosen) return chosen;
   return data?.language === 'en' ? 'en' : data?.language === 'es' ? 'es' : browserLang();
 }
 
@@ -163,7 +178,8 @@ function useClinicBrand(t: Texts): ClinicBrand {
 
 export function PortalPage() {
   const [view, setView] = useState<View>({ kind: 'loading' });
-  const lang = langOf(view.kind === 'ready' ? view.data : undefined);
+  const [chosenLang, setChosenLang] = useState<Lang | undefined>(storedLang);
+  const lang = langOf(view.kind === 'ready' ? view.data : undefined, chosenLang);
   const t = TEXTS[lang];
   const brand = useClinicBrand(t);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -187,7 +203,7 @@ export function PortalPage() {
         const detail = error instanceof ApiError ? (error.details as { detail?: { reason?: string; attempts_left?: number } } | undefined)?.detail : undefined;
         if (error instanceof ApiError && error.status === 403 && detail?.reason !== 'locked') {
           const attemptsLeft = detail?.attempts_left ?? 0;
-          setView({ kind: 'verify', attemptsLeft, message: TEXTS[browserLang()].mismatch(attemptsLeft) });
+          setView({ kind: 'verify', attemptsLeft, message: TEXTS[lang].mismatch(attemptsLeft) });
           return;
         }
         setView({ kind: 'error', reason: error instanceof ApiError && error.status === 403 ? 'locked' : errorReason(error) });
@@ -208,6 +224,12 @@ export function PortalPage() {
       });
   };
 
+  const switchLang = () => {
+    const next: Lang = lang === 'es' ? 'en' : 'es';
+    try { window.localStorage.setItem(LANG_KEY, next); } catch { /* private mode: keep it for this visit only */ }
+    setChosenLang(next);
+  };
+
   const themeVars = { '--brand-primary': brand.primary, '--brand-accent': brand.accent } as CSSProperties;
 
   return (
@@ -218,7 +240,10 @@ export function PortalPage() {
           {brand.logo_url && !logoFailed
             ? <img className="portal-logo" src={brand.logo_url} alt={brand.clinic_name} onError={() => setLogoFailed(true)} />
             : <span className="portal-logo-text"><BelkaLogo size={26} /> {brand.clinic_name}</span>}
-          <span className="portal-tag" title={t.secureTitle}><ShieldCheck size={14} /> <span>{t.secure}</span></span>
+          <span className="portal-header-actions">
+            <button type="button" className="portal-lang" onClick={switchLang} aria-label={t.switchLabel} lang={lang === 'es' ? 'en' : 'es'}>{t.switchTo}</button>
+            <span className="portal-tag" title={t.secureTitle}><ShieldCheck size={14} /> <span>{t.secure}</span></span>
+          </span>
         </header>
 
         <main className="portal-main">
