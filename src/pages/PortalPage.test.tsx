@@ -85,3 +85,46 @@ describe('PortalPage consent gate', () => {
     expect(mockedVerify).toHaveBeenCalledWith({ birth_date: '1990-01-01' });
   });
 });
+
+describe('PortalPage language', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    Object.defineProperty(window.navigator, 'language', { value: 'es-MX', configurable: true });
+  });
+
+  it('opens in the language registered at reception', async () => {
+    mockedSession.mockResolvedValue({ ...READY, language: 'en' });
+    render(<PortalPage />);
+    await screen.findByText('Your results are ready');
+  });
+
+  it('lets the patient switch language and remembers the choice over the registered one', async () => {
+    mockedSession.mockResolvedValue({ ...READY, language: 'en' });
+    const { unmount } = render(<PortalPage />);
+    await screen.findByText('Your results are ready');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a español' }));
+    expect(screen.getByText('Tus resultados están listos')).toBeInTheDocument();
+    unmount();
+
+    render(<PortalPage />);
+    await screen.findByText('Tus resultados están listos');
+  });
+
+  it('switches the identity gate before the registered language is known', async () => {
+    mockedSession.mockResolvedValue(IDENTITY_GATE);
+    render(<PortalPage />);
+    await screen.findByText('Confirma la identidad del paciente');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
+    expect(screen.getByText("Confirm the patient's identity")).toBeInTheDocument();
+  });
+
+  it('asks English speakers for the English WhatsApp keyword', async () => {
+    mockedSession.mockRejectedValue(new Error('offline'));
+    window.localStorage.setItem('apollo-portal-lang', 'en');
+    render(<PortalPage />);
+    await screen.findByText('My results');
+  });
+});
