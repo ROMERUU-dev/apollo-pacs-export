@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { CLINIC } from './brand';
 import { demoEnabled, installDemoServer } from './demo/mockServer';
+import { DesktopPlatformProvider } from './platform/desktop';
 import './app.css';
 
 if (demoEnabled()) installDemoServer();
@@ -11,6 +12,6 @@ document.title = `${CLINIC.name} ${CLINIC.location}`;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter><App /></BrowserRouter>
+    <DesktopPlatformProvider><BrowserRouter><App /></BrowserRouter></DesktopPlatformProvider>
   </StrictMode>,
 );
