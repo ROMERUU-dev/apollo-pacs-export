@@ -136,6 +136,7 @@ async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>
 export const operationsApi = {
   session: () => required<Session>('/session'),
   patients: (search?: string) => required<Patient[]>(`/patients?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+  patientById: (patientId: string) => required<Patient>(`/patients/${encodeURIComponent(patientId)}`),
   createPatient: (value: object) => required<Patient>('/patients', { method: 'POST', json: value }),
   potentialDuplicates: (value: object) => required<Patient[]>('/patients/potential-duplicates', { method: 'POST', json: value }),
   orders: () => required<Order[]>('/orders?limit=100'),
@@ -225,12 +226,12 @@ export const operationsApi = {
   closeCash: (id: string, mxn: string, usd: string) => required<CashSession>(`/cash/sessions/${id}/close`, {
     method: 'POST', json: { counted_mxn: mxn, counted_usd: usd },
   }),
-  pay: (cashSessionId: string, quoteId: string, amount: string, currency: Currency, method: 'cash' | 'card') =>
-    required<Payment>('/cash/payments', { method: 'POST', json: {
+  pay: (cashSessionId: string, quoteId: string, amount: string, currency: Currency, method: 'cash' | 'card', idempotencyKey = crypto.randomUUID()) =>
+    required<Payment>('/cash/payments', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, json: {
       cash_session_id: cashSessionId, quote_id: quoteId, components: [{ amount, currency, method }],
     } }),
-  payComponents: (cashSessionId: string, quoteId: string, components: Array<{ amount: string; currency: Currency; method: 'cash' | 'card' }>) =>
-    required<Payment>('/cash/payments', { method: 'POST', json: { cash_session_id: cashSessionId, quote_id: quoteId, components } }),
+  payComponents: (cashSessionId: string, quoteId: string, components: Array<{ amount: string; currency: Currency; method: 'cash' | 'card' }>, idempotencyKey = crypto.randomUUID()) =>
+    required<Payment>('/cash/payments', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, json: { cash_session_id: cashSessionId, quote_id: quoteId, components } }),
   ticketSettings: () => required<TicketSettings>('/cash/ticket-settings'),
   saveTicketSettings: (value: Omit<TicketSettings, 'id' | 'updated_at' | 'updated_by'>) => required<TicketSettings>('/cash/ticket-settings', { method: 'PUT', json: value }),
   report: (studyId: string) => required<Report>(`/studies/${studyId}/report`),
