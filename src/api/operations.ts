@@ -136,6 +136,7 @@ async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>
 export const operationsApi = {
   session: () => required<Session>('/session'),
   patients: (search?: string) => required<Patient[]>(`/patients?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+  patientById: (patientId: string) => required<Patient>(`/patients/${encodeURIComponent(patientId)}`),
   createPatient: (value: object) => required<Patient>('/patients', { method: 'POST', json: value }),
   potentialDuplicates: (value: object) => required<Patient[]>('/patients/potential-duplicates', { method: 'POST', json: value }),
   orders: () => required<Order[]>('/orders?limit=100'),
