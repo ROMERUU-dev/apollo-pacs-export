@@ -230,3 +230,5 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 @media (min-width: 821px) {
   .quote-pane { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 96px); }
 }
+
+.cash-status-bar .open-drawer-action { margin-left: auto; }
