@@ -5,7 +5,8 @@ export interface Session { username: string; subject: string; roles: string[] }
 export type PatientLanguage = 'es' | 'en';
 export interface Patient { id: string; mrn: string; first_name: string; last_name: string; second_last_name?: string; middle_name?: string; birth_date: string; sex: string; phone?: string; email?: string; preferred_language?: PatientLanguage }
 export type OrderStatus = 'registered' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
-export interface Order { id: string; patient_id: string; accession_number: string; modality: string; status: OrderStatus; priority: 'routine' | 'urgent' | 'stat'; description?: string; scheduled_at?: string; scheduled_duration_minutes?: number; scheduled_station_ae_title?: string; scheduled_station_name?: string; quote_line_id?: string; encounter_id?: string; imaging_service_request_id?: string; procedure_definition_id?: string; financial_resolution_status?: string }
+export interface Order { id: string; patient_id: string; accession_number: string; modality: string; status: OrderStatus; priority: 'routine' | 'urgent' | 'stat'; description?: string; scheduled_at?: string; scheduled_duration_minutes?: number; scheduled_station_ae_title?: string; scheduled_station_name?: string; quote_line_id?: string; encounter_id?: string; imaging_service_request_id?: string; procedure_definition_id?: string; financial_resolution_status?: string; referring_physician_id?: string | null }
+export interface ReferringPhysician { id: string; full_name: string; kind: 'physician' | 'institution'; specialty?: string | null; phone?: string | null; email?: string | null; is_active: boolean }
 export interface CatalogItem { id: string; code: string; name: string; modality?: string; description?: string; amount: string; currency: Currency; is_active: boolean }
 export interface ProcedureDefinition { id: string; code: string; name: string; modality: string; notes?: string; is_active: boolean }
 export interface OfferingComponent { id: string; catalog_item_id: string; sequence: number; procedure_definition: ProcedureDefinition }
@@ -138,6 +139,11 @@ export const operationsApi = {
   patients: (search?: string) => required<Patient[]>(`/patients?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`),
   patientById: (patientId: string) => required<Patient>(`/patients/${encodeURIComponent(patientId)}`),
   createPatient: (value: object) => required<Patient>('/patients', { method: 'POST', json: value }),
+  referringPhysicians: () => required<ReferringPhysician[]>('/referring-physicians'),
+  createReferringPhysician: (value: { full_name: string; phone?: string | null; email?: string | null; specialty?: string | null }) =>
+    required<ReferringPhysician>('/referring-physicians', { method: 'POST', json: value }),
+  setOrderReferringPhysician: (orderId: string, referringPhysicianId: string | null) =>
+    required<Order>(`/orders/${orderId}/referring-physician`, { method: 'PATCH', json: { referring_physician_id: referringPhysicianId } }),
   potentialDuplicates: (value: object) => required<Patient[]>('/patients/potential-duplicates', { method: 'POST', json: value }),
   orders: () => required<Order[]>('/orders?limit=100'),
   ordersByAccession: (accessionNumber: string) => required<Order[]>(`/orders?accession_number=${encodeURIComponent(accessionNumber)}`),
@@ -210,7 +216,7 @@ export const operationsApi = {
         .map((catalogItemId) => ({ catalog_item_id: catalogItemId, quantity: '1' })),
     },
   }),
-  scheduleQuote: (quoteId: string, value: { mode: 'scheduled' | 'next_today'; scheduled_at?: string | null; slot_minutes: number; station_name?: string | null; station_ae_title?: string | null }) =>
+  scheduleQuote: (quoteId: string, value: { mode: 'scheduled' | 'next_today'; scheduled_at?: string | null; slot_minutes: number; station_name?: string | null; station_ae_title?: string | null; referring_physician_id?: string | null }) =>
     required<Order[]>(`/quotes/${quoteId}/schedule`, { method: 'POST', json: value }),
   cashAccess: () => required<CashAccess>('/cash/access'),
   unlockCash: () => required<CashAccess>('/cash/access', { method: 'POST' }),

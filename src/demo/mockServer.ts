@@ -136,6 +136,7 @@ function route(path: string, method: string, body: unknown): { data: unknown; he
   if (path === '/patients') return { data: method === 'POST' ? PATIENTS[0] : PATIENTS };
   if (path === '/catalog-items') return { data: method === 'POST' ? CATALOG[0] : CATALOG };
   if (path === '/exchange-rates') return { data: method === 'POST' ? RATES[0] : RATES };
+  if (path === '/referring-physicians') return { data: method === 'POST' ? { id: 'demo-ref-new', full_name: 'Médico nuevo', kind: 'physician', is_active: true } : [{ id: 'demo-ref-1', full_name: 'Dr. Héctor Efrén Báez', kind: 'physician', phone: '6383835012', is_active: true }, { id: 'demo-ref-2', full_name: 'Dra. Ana Lucía Santana', kind: 'physician', email: 'ana@example.com', is_active: true }] };
   if (path === '/quotes') return { data: method === 'POST' ? QUOTES[0] : QUOTES };
   if (path === '/cash/access') return { data: CASH_ACCESS };
   if (path === '/cash/sessions') return { data: method === 'POST' ? CASH_SESSIONS[0] : CASH_SESSIONS };
