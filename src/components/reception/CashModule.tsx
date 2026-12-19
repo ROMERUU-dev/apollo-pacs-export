@@ -8,6 +8,8 @@ import { apolloReauthenticateURL } from '../../auth';
 const money = (value: string | number, currency = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(Number(value));
 type CashTab = 'operation' | 'movements' | 'open-close' | 'settings';
 
+export const isChargeableQuote = (status: string) => status !== 'paid' && status !== 'cancelled';
+
 export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, activeRate, busy, onUnlock, onLock, onOpen, onPay, onMovement, onClose, onOpenDrawer, onPrepareDrawer }: {
   needsReauth?: boolean; access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[]; activeRate?: ExchangeRate; busy: boolean;
   onUnlock: () => Promise<void>; onLock: () => Promise<void>; onOpen: (mxn: string, usd: string) => Promise<void>;
@@ -22,7 +24,8 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   const [drawerOpenedFor, setDrawerOpenedFor] = useState<'cash_opening' | 'cash_closing'>();
   const countReady = (reason: 'cash_opening' | 'cash_closing') => !onPrepareDrawer || drawerOpenedFor === reason;
   const prepare = (reason: 'cash_opening' | 'cash_closing') => <div className="drawer-first"><p>Primero se abre el cajón para contar el efectivo; después capturas el total.</p><button type="button" className="primary-action" disabled={busy} onClick={async () => { await onPrepareDrawer?.(reason); setDrawerOpenedFor(reason); }}>{reason === 'cash_opening' ? 'Abrir cajón para contar fondo' : 'Abrir cajón para el corte'}</button></div>;
-  const pending = quotes.filter((quote) => quote.status === 'issued');
+  // Any quote not yet paid or cancelled is chargeable, including ones already scheduled to the worklist.
+  const pending = quotes.filter((quote) => isChargeableQuote(quote.status));
   const [selectedId, setSelectedId] = useState(''); const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>('MXN'); const [method, setMethod] = useState<'cash' | 'card'>('cash');
   const selected = pending.find((quote) => quote.id === selectedId); const patient = patients.find((item) => item.id === selected?.patient_id);
