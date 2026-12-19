@@ -69,7 +69,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, onClose }: { studyId:
           <span><b>WhatsApp</b><small>{options?.phone_masked ?? 'Paciente sin teléfono'} · {options?.whatsapp_configured ? 'Proveedor listo' : 'Meta Cloud API no configurada'}</small></span>
           {options?.whatsapp_consented && <button type="button" onClick={(event) => void revoke(event, 'whatsapp')}>Revocar</button>}
         </label>
-        <label className="consent-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required={selectedNeedsConsent} />Confirmo que el paciente autorizó a Apollo Imagen a enviar el enlace de su estudio por los canales seleccionados.</label>
+        <label className="consent-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required={selectedNeedsConsent} />Confirmo que el paciente autorizó a Radiodiagnóstico Puerto Peñasco a enviar el enlace de su estudio por los canales seleccionados.</label>
         <button className="primary-action" disabled={busy || !channels.length || (!consent && selectedNeedsConsent)}>Enviar enlace seguro</button>
       </form>}
       {error && <div className="inline-notice error">{error}</div>}{notice && <div className="inline-notice success">{notice}</div>}

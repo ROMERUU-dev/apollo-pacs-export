@@ -100,7 +100,7 @@ export function StudiesWorkspace() {
     try {
       const result = await launchStudyViewer(selected.id);
       const viewerUrl = safeViewerUrl(result.viewerUrl);
-      if (!viewerUrl) throw new Error('Apollo devolvió una URL de visor no segura.');
+      if (!viewerUrl) throw new Error('Belstrel PACS devolvió una URL de visor no segura.');
       window.open(viewerUrl, '_blank', 'noopener,noreferrer');
     } catch (launchError) {
       setViewerError(errorMessage(launchError));
@@ -160,7 +160,7 @@ export function StudiesWorkspace() {
 
       <div className="workspace-grid">
         <div className="study-list" aria-live="polite">
-          {isLoading && <LoadingState message="Consultando estudios reales en Apollo…" />}
+          {isLoading && <LoadingState message="Consultando estudios reales en Belstrel PACS…" />}
           {!isLoading && error && <ErrorState message={error} onRetry={load} />}
           {!isLoading && !error && result.items.length === 0 && (
             <EmptyState message="No hay estudios que coincidan con la consulta." />
@@ -227,7 +227,7 @@ export function StudiesWorkspace() {
               </button>
               {viewerError && <p className="viewer-error" role="alert">{viewerError}</p>}
               <small className="viewer-note">
-                El visor solo se abre mediante una URL proporcionada por el backend Apollo.
+                El visor solo se abre mediante una URL proporcionada por el servidor Belstrel PACS.
               </small>
             </>
           )}

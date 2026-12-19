@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { operationsApi, type CashAccess, type CashMovement, type CashSession, type Currency, type ExchangeRate, type Patient, type Payment, type Quote, type TicketSettings } from '../../api/operations';
 import { cashSummary, paymentPreview } from '../../domain/reception';
+import { TicketPreview } from './TicketPreview';
+import { FRESH_AUTHENTICATION_MESSAGE } from '../../api/client';
+import { apolloReauthenticateURL } from '../../auth';
 
 const money = (value: string | number, currency = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(Number(value));
 type CashTab = 'operation' | 'movements' | 'open-close' | 'settings';
 
-export function CashModule({ access, open, quotes, patients, movements, payments, activeRate, busy, onUnlock, onLock, onOpen, onPay, onMovement, onClose }: {
-  access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[]; activeRate?: ExchangeRate; busy: boolean;
+export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, activeRate, busy, onUnlock, onLock, onOpen, onPay, onMovement, onClose }: {
+  needsReauth?: boolean; access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[]; activeRate?: ExchangeRate; busy: boolean;
   onUnlock: () => Promise<void>; onLock: () => Promise<void>; onOpen: (mxn: string, usd: string) => Promise<void>;
   onPay: (quoteId: string, amount: string, currency: Currency, method: 'cash' | 'card') => Promise<void>;
   onMovement: (kind: 'deposit' | 'withdrawal', currency: Currency, amount: string) => Promise<void>;
@@ -22,7 +25,7 @@ export function CashModule({ access, open, quotes, patients, movements, payments
   const { changeMxn: change } = paymentPreview(Number(amount || 0), debt, currency, method, activeRate ? Number(activeRate.mxn_per_usd) : undefined);
   const summary = useMemo(() => cashSummary(movements, payments), [movements, payments]);
 
-  if (!access?.unlocked) return <section className="cash-lock"><div className="cash-icon">🔒</div><h2>Caja protegida</h2><p>Apertura, efectivo, movimientos y cortes requieren una sesión temporal adicional.</p><button className="primary-action" disabled={busy} onClick={() => void onUnlock()}>Verificar acceso a Caja</button><small>No se almacena ninguna contraseña en el frontend.</small></section>;
+  if (!access?.unlocked) return <section className="cash-lock"><div className="cash-icon">🔒</div><h2>Caja protegida</h2><p>Apertura, efectivo, movimientos y cortes requieren una sesión temporal adicional.</p>{needsReauth ? <><div className="inline-notice warning" role="alert">{FRESH_AUTHENTICATION_MESSAGE}</div><a className="primary-action" href={apolloReauthenticateURL('/recepcion')}>Escribir contraseña</a></> : <button className="primary-action" disabled={busy} onClick={() => void onUnlock()}>Verificar acceso a Caja</button>}<small>No se almacena ninguna contraseña en el frontend.</small></section>;
 
   const nav = <nav className="cash-subtabs">{([['operation', 'Operación'], ['movements', 'Movimientos'], ['open-close', 'Apertura / Cierre'], ['settings', 'Configuración']] as const).map(([key, label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}<button className="cash-lock-action" onClick={() => void onLock()}>Bloquear</button></nav>;
 
@@ -49,8 +52,4 @@ function TicketSettingsPanel() {
   const update = (key: keyof TicketSettings, next: string | boolean) => setValue({ ...value, [key]: next });
   const flags: Array<[keyof TicketSettings, string]> = [['show_logo', 'Mostrar logo'], ['show_folio', 'Mostrar folio'], ['show_patient', 'Mostrar paciente'], ['show_studies', 'Mostrar estudios'], ['show_line_prices', 'Precio por estudio'], ['show_subtotal', 'Subtotal'], ['show_total', 'Total'], ['show_currency', 'Moneda'], ['show_exchange_rate', 'Tipo de cambio'], ['show_payment_method', 'Forma de pago']];
   return <div className="ticket-settings"><form onSubmit={(event) => { event.preventDefault(); const { id, updated_at, updated_by, ...payload } = value; void operationsApi.saveTicketSettings(payload).then((saved) => { setValue(saved); setNotice('Configuración guardada.'); }); }}><div className="panel-kicker">CONFIGURACIÓN DE TICKET</div><label>Nombre comercial<input value={value.commercial_name} onChange={(e) => update('commercial_name', e.target.value)} required /></label><div className="field-pair"><label>Razón social<input value={value.legal_name ?? ''} onChange={(e) => update('legal_name', e.target.value)} /></label><label>RFC<input value={value.tax_id ?? ''} onChange={(e) => update('tax_id', e.target.value)} /></label></div><label>Dirección<input value={value.address ?? ''} onChange={(e) => update('address', e.target.value)} /></label><label>Teléfono<input value={value.phone ?? ''} onChange={(e) => update('phone', e.target.value)} /></label><label>Texto de encabezado<textarea value={value.header_text ?? ''} onChange={(e) => update('header_text', e.target.value)} /></label><label>Texto de pie<textarea value={value.footer_text ?? ''} onChange={(e) => update('footer_text', e.target.value)} /></label><label>Mensaje final<textarea value={value.final_message ?? ''} onChange={(e) => update('final_message', e.target.value)} /></label><div className="ticket-flags">{flags.map(([key, label]) => <label key={key}><input type="checkbox" checked={Boolean(value[key])} onChange={(e) => update(key, e.target.checked)} />{label}</label>)}</div><label>Ancho de papel<select value={value.paper_width} onChange={(e) => update('paper_width', e.target.value)}><option value="58mm">58 mm</option><option value="80mm">80 mm</option><option value="letter">Carta / impresora normal</option></select></label><button className="primary-action">Guardar configuración</button>{notice && <small>{notice}</small>}</form><TicketPreview value={value} /></div>;
-}
-
-function TicketPreview({ value }: { value: TicketSettings }) {
-  return <aside className={`ticket-preview paper-${value.paper_width}`}><small>VISTA PREVIA · SIN VALIDEZ FISCAL</small>{value.show_logo && <div className="ticket-logo">APOLLO</div>}<h3>{value.commercial_name}</h3>{value.legal_name && <p>{value.legal_name}</p>}{value.tax_id && <p>RFC {value.tax_id}</p>}{value.header_text && <p>{value.header_text}</p>}<hr />{value.show_folio && <p>Folio Q-000042</p>}{value.show_patient && <p>Paciente: Persona de Prueba</p>}{value.show_studies && <p>US ABDOMEN {value.show_line_prices && '··· $1,200.00'}</p>}{value.show_subtotal && <p>Subtotal: $1,200.00</p>}{value.show_total && <h4>Total: $1,200.00 {value.show_currency && 'MXN'}</h4>}{value.show_exchange_rate && <p>1 USD = 18.50 MXN</p>}{value.show_payment_method && <p>Pago: efectivo</p>}{value.footer_text && <footer>{value.footer_text}</footer>}{value.final_message && <footer><b>{value.final_message}</b></footer>}<button onClick={() => window.print()}>Imprimir vista previa</button></aside>;
 }

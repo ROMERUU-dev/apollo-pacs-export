@@ -15,7 +15,7 @@ export interface DesktopRuntimeEnvironment {
 
 function configuredMode(environment: DesktopRuntimeEnvironment): DesktopMode {
   const mode = environment.VITE_APOLLO_DESKTOP_MODE?.trim() || 'auto';
-  if (!['auto', 'browser', 'mock'].includes(mode)) throw new Error('Unsupported Apollo desktop mode.');
+  if (!['auto', 'browser', 'mock'].includes(mode)) throw new Error('Unsupported Belstrel PACS desktop mode.');
   if (mode === 'mock' && !environment.DEV) throw new Error('Mock desktop mode is forbidden in production builds.');
   return mode as DesktopMode;
 }

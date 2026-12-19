@@ -27,7 +27,7 @@ export function DoctorPage() {
     launchStudyViewer(study.id)
       .then((value) => {
         const url = safeViewerUrl(value.viewerUrl);
-        if (!url) throw new Error('Apollo devolvió una URL de visor no segura.');
+        if (!url) throw new Error('Belstrel PACS devolvió una URL de visor no segura.');
         const sep = url.includes('?') ? '&' : '?';
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
       })

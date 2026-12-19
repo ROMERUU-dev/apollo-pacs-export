@@ -129,7 +129,7 @@ export interface WorklistItem {
 
 async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>[1]): Promise<T> {
   const value = await apiRequest<T>(path, init);
-  if (value === undefined) throw new Error('Apollo devolvió una respuesta vacía.');
+  if (value === undefined) throw new Error('Belstrel PACS devolvió una respuesta vacía.');
   return value;
 }
 
