@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { isFreshAuthenticationError } from '../api/client';
 import { getStudies, type StudySummary } from '../api/studies';
 import { operationsApi, type CashAccess, type CashMovement, type CashSession, type CatalogItem, type ExchangeRate, type Order, type OfferingComponent, type Patient, type Payment, type Quote } from '../api/operations';
 import { CashModule, OfferingComponentsDialog, OrderManagementDialog, QuotePatientDialog } from '../components/reception';
 import { OperationalWorklistTable } from '../components/worklist';
+import { useAutoDismissNotice } from '../hooks/useAutoDismissNotice';
 import { useOperationalWorklist } from '../hooks/useOperationalWorklist';
 import { catalogTotalMxn } from '../domain/reception';
 import { DeviceSettingsPanel, DeviceStatusPanel } from '../platform/desktop';
@@ -11,6 +12,15 @@ import { DeviceSettingsPanel, DeviceStatusPanel } from '../platform/desktop';
 type Tab = 'catalog' | 'worklist' | 'orders' | 'cash' | 'settings';
 const tabLabels: Record<Tab, string> = { catalog: 'Catálogo', worklist: 'Worklist', orders: 'Órdenes', cash: 'Caja', settings: 'Configuración' };
 const msg = (error: unknown) => error instanceof Error ? error.message : 'No fue posible completar la operación.';
+/** Brings the reception view back to its top: the window and any panel inside it that scrolled. */
+function scrollReceptionToTop(root: HTMLElement | null) {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!root) return;
+  root.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  for (const element of [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]) {
+    if (element.scrollTop > 0) element.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
+}
 const money = (value: string | number, currency = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(Number(value));
 
 export function ReceptionPage() {
@@ -21,7 +31,8 @@ export function ReceptionPage() {
   const [movements, setMovements] = useState<CashMovement[]>([]); const [payments, setPayments] = useState<Payment[]>([]);
   const [studies, setStudies] = useState<StudySummary[]>([]); const [cart, setCart] = useState<string[]>([]);
   const [search, setSearch] = useState(''); const [modality, setModality] = useState(''); const [patientId, setPatientId] = useState('');
-  const [showAlta, setShowAlta] = useState(false); const [notice, setNotice] = useState<string>();
+  const [showAlta, setShowAlta] = useState(false); const [notice, setNotice] = useAutoDismissNotice();
+  const shellRef = useRef<HTMLElement>(null);
   const [showQuotePatient, setShowQuotePatient] = useState(false); const [cashAccess, setCashAccess] = useState<CashAccess>();
   const [scheduleOrder, setScheduleOrder] = useState(true);
   const [appointmentMode, setAppointmentMode] = useState<'next_today' | 'scheduled'>('next_today');
@@ -80,6 +91,7 @@ export function ReceptionPage() {
       setNotice(`Cotización creada y ${createdOrders.length} estudio(s) agendado(s) desde ${first}.`);
       setPatientId(patient.id); setPatients((current) => current.some((item) => item.id === patient.id) ? current : [...current, patient]);
       setCart([]); setPendingScheduledQuote(undefined); setShowQuotePatient(false); await Promise.all([load(), operational.refresh()]);
+      scrollReceptionToTop(shellRef.current);
     } catch (e) { setError(msg(e)); throw e; } finally { setBusy(false); }
   }
   function createShare(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const studyId = String(new FormData(event.currentTarget).get('study')); setBusy(true); operationsApi.createShare(studyId).then((share) => { setShareLink(`${location.origin}${share.redeem_url}`); setCreatedShare({ studyId, shareId: share.id }); }).catch((e) => setError(msg(e))).finally(() => setBusy(false)); }
@@ -87,7 +99,7 @@ export function ReceptionPage() {
 
   return <div className="screen-page">
     <div className="view-label">VISTA ACTIVA · ESCRITORIO</div><h1 className="screen-title">Recepción</h1>
-    <section className="module-shell reception-shell">
+    <section className="module-shell reception-shell" ref={shellRef}>
       <div className="module-toolbar"><strong>Recepción</strong><nav className="segmented-tabs">{(['catalog', 'worklist', 'orders', 'cash'] as Tab[]).map((key) => <button className={tab === key ? 'active' : ''} onClick={() => setTab(key)} key={key}>{tabLabels[key]}</button>)}</nav><span className="toolbar-spacer" />
         {tab === 'catalog' && <button className="secondary-action" onClick={() => setShowAlta(!showAlta)}>＋ Dar de alta estudio</button>}
         {tab === 'cash' && cashAccess?.unlocked && open && <span className="cash-pill"><i /> Caja abierta</span>}
