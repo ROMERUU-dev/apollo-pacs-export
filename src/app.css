@@ -62,7 +62,8 @@ input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: va
 .receivable-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 4px; }.receivable-summary-card { border: 1px solid #232834; border-radius: 10px; padding: 14px; background: var(--card); display: grid; gap: 6px; }.receivable-summary-card span { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }.receivable-summary-card b { font: 650 20px ui-monospace,monospace; }
 .price-row { grid-template-columns: auto 1fr auto; }.price-display { display: flex; align-items: center; gap: 12px; }.price-display b { font: 650 13px ui-monospace,monospace; }.price-edit-form { display: flex; align-items: center; gap: 6px; }.price-edit-form input { width: 110px; }.price-edit-form select { width: 80px; }
 .modality-chip { display: inline-block; padding: 3px 8px; border: 1px solid rgba(210,105,74,.3); border-radius: 5px; color: #f0b79f; background: rgba(210,105,74,.12); font: 700 10px ui-monospace,monospace; font-style: normal; }.priority-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; color: #a5adbb; background: #20252e; font-size: 9px; font-style: normal; }.priority-pill.urgent, .priority-pill.stat { color: #ff9187; background: rgba(229,103,95,.14); }
-.quote-pane { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid #1e222b; background: #0c0e13; }.quote-pane > header { display: flex; justify-content: space-between; padding: 16px 17px; border-bottom: 1px solid #1e222b; }.quote-pane > header span { color: #e2825f; font-size: 10px; font-weight: 800; letter-spacing: .12em; }.quote-pane > header small { color: #707887; font: 11px ui-monospace,monospace; }.empty-cart { display: grid; flex: 1; place-content: center; color: #4a5263; text-align: center; }.empty-cart > span { font-size: 38px; }.empty-cart p { font-size: 12px; line-height: 1.5; }.quote-items { flex: 1; overflow: auto; padding: 13px; }.quote-items article { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 9px; padding: 12px; border: 1px solid #232834; border-radius: 11px; background: var(--card); }.quote-items article strong { font-size: 12px; }.quote-items article button { padding: 0; border: 0; color: var(--danger); background: none; }.quote-items article b { text-align: right; font: 600 12px ui-monospace,monospace; }.quote-pane footer { padding: 15px 17px; border-top: 1px solid #1e222b; }.quote-pane footer select { margin-bottom: 11px; }.quote-total { display: flex; align-items: center; justify-content: space-between; margin: 9px 0 13px; color: var(--muted); font-size: 12px; }.quote-total b { color: #e9ebf1; font: 700 20px ui-monospace,monospace; }.quote-pane .primary-action { width: 100%; }
+.quote-pane { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid #1e222b; background: #0c0e13; }.quote-pane > header { display: flex; justify-content: space-between; padding: 16px 17px; border-bottom: 1px solid #1e222b; }.quote-pane > header span { color: #e2825f; font-size: 10px; font-weight: 800; letter-spacing: .12em; }.quote-pane > header small { color: #707887; font: 11px ui-monospace,monospace; }.empty-cart { display: grid; flex: 1; place-content: center; color: #4a5263; text-align: center; }.empty-cart > span { font-size: 38px; }
+.empty-cart-icon { justify-self: center; margin-bottom: 6px; color: #e2825f; opacity: .75; }.empty-cart p { font-size: 12px; line-height: 1.5; }.quote-items { flex: 1; overflow: auto; padding: 13px; }.quote-items article { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 9px; padding: 12px; border: 1px solid #232834; border-radius: 11px; background: var(--card); }.quote-items article strong { font-size: 12px; }.quote-items article button { padding: 0; border: 0; color: var(--danger); background: none; }.quote-items article b { text-align: right; font: 600 12px ui-monospace,monospace; }.quote-pane footer { padding: 15px 17px; border-top: 1px solid #1e222b; }.quote-pane footer select { margin-bottom: 11px; }.quote-total { display: flex; align-items: center; justify-content: space-between; margin: 9px 0 13px; color: var(--muted); font-size: 12px; }.quote-total b { color: #e9ebf1; font: 700 20px ui-monospace,monospace; }.quote-pane .primary-action { width: 100%; }
 .drawer-form { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) auto; gap: 8px; margin-bottom: 14px; padding: 12px; border: 1px solid #282e39; border-radius: 11px; background: #12161d; }.drawer-form input,.drawer-form select { font-size: 12px; }.order-form { grid-template-columns: repeat(2,minmax(0,1fr)); }.worklist-toggle { display: flex; align-items: center; gap: 8px; color: #cdd3df; font-size: 12px; }
 
 /* Orders and operational worklist */
@@ -229,3 +230,32 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 @media (min-width: 821px) {
   .quote-pane { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 96px); }
 }
+/* Imprimir placa (DICOM Print a la DRYPIX) */
+.studylist__row { display: flex; align-items: stretch; gap: 8px; }
+.studylist__row .studylist__card { flex: 1; min-width: 0; }
+.studylist__print { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid #232834; border-radius: 10px; background: var(--card); color: #f0b79f; font: 600 11px/1 inherit; cursor: pointer; }
+.studylist__print:hover { border-color: rgba(210, 105, 74, .5); background: rgba(210, 105, 74, .08); }
+.film-print-dialog { width: min(820px, 100%); }
+.film-print-options { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
+.film-print-options label { display: grid; gap: 4px; color: #9897aa; font-size: 11px; }
+.film-print-options input { width: 80px; }
+.film-print-count { margin-left: auto; color: #9897aa; font: 12px ui-monospace, monospace; }
+.film-print-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; max-height: 46vh; overflow: auto; }
+.film-print-thumb { position: relative; display: grid; gap: 4px; width: 100%; padding: 6px; border: 2px solid #2a2a3a; border-radius: 10px; background: #0b0b10; color: #c9c8d6; cursor: pointer; }
+.film-print-thumb img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; border-radius: 6px; }
+.film-print-thumb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; text-align: left; }
+.film-print-thumb.selected { border-color: #d2694a; }
+.film-print-thumb b { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #d2694a; color: #fff; font-size: 12px; }
+
+.cash-status-bar .open-drawer-action { margin-left: auto; }
+.drawer-first { display: grid; gap: 10px; justify-items: start; }
+.drawer-first p { margin: 0; color: #aeb5c2; }
+/* Médico que refiere (Recepción): búsqueda en el directorio + alta rápida. */
+.referring-field { display: grid; gap: 6px; }
+.referring-field label { display: grid; gap: 5px; color: #9998aa; font-size: 10px; }
+.referring-field__ok { color: #8fbf9a; font-size: 10px; }
+.referring-field__error { color: #e5675f; font-size: 10px; }
+.referring-field__add { justify-self: start; padding: 6px 10px; border: 1px dashed #d2694a; border-radius: 8px; color: #f8d9cc; background: rgba(210,105,74,.1); font-size: 11px; cursor: pointer; }
+.referring-field__new { display: grid; gap: 6px; padding: 9px; border: 1px solid #2b2b3d; border-radius: 9px; background: #0e0f15; }
+.referring-field__actions { display: flex; gap: 8px; align-items: center; }
+.referring-field__actions button { padding: 6px 12px; font-size: 11px; }

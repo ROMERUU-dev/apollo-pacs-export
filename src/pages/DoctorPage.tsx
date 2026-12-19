@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Printer, Search } from 'lucide-react';
+import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
+import { FilmPrintDialog } from '../components/filmPrint';
 
 /**
  * Lista de estudios (médico). The reading list: search + the studies, nothing else. Opening a study
@@ -12,11 +14,15 @@ export function DoctorPage() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [printer, setPrinter] = useState<FilmPrinterStatus>();
+  const [printing, setPrinting] = useState<StudySummary>();
 
   useEffect(() => {
     getStudies({ page: 1, pageSize: 200 })
       .then((r) => setStudies(r.items))
       .catch((e: Error) => setError(e.message));
+    // The print button only shows when the API has film printing turned on; a failure just hides it.
+    getFilmPrinterStatus().then(setPrinter).catch(() => setPrinter(undefined));
   }, []);
 
   // Open the viewer in its own tab: open a blank tab synchronously (so the popup blocker allows it),
@@ -68,7 +74,7 @@ export function DoctorPage() {
       </div>
       <ul className="studylist__list">
         {filtered.map((study) => (
-          <li key={study.id}>
+          <li key={study.id} className={printer?.enabled ? 'studylist__row' : undefined}>
             <button type="button" className="studylist__card" onClick={() => openStudy(study)} title="Abrir en el visor">
               <i className="modality-chip">{study.modality}</i>
               <span className="studylist__main">
@@ -78,6 +84,11 @@ export function DoctorPage() {
               {study.status === 'error' && <i className="urgent-chip">Urgente</i>}
               {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir ↗</i>}
             </button>
+            {printer?.enabled && study.viewerAvailable && (
+              <button type="button" className="studylist__print" onClick={() => setPrinting(study)} title="Imprimir placa" aria-label={`Imprimir placa de ${study.description || 'estudio'}`}>
+                <Printer size={15} aria-hidden="true" /><span>Placa</span>
+              </button>
+            )}
           </li>
         ))}
         {!filtered.length && (
@@ -87,5 +98,6 @@ export function DoctorPage() {
       {notice && <div className="inline-notice doctor-error">{notice}</div>}
       {error && <div className="inline-notice error doctor-error">{error}</div>}
     </section>
+    {printing && <FilmPrintDialog study={printing} printer={printer} onClose={() => setPrinting(undefined)} />}
   </div>;
 }
