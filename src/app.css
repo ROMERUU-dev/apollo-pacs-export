@@ -259,3 +259,16 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .referring-field__new { display: grid; gap: 6px; padding: 9px; border: 1px solid #2b2b3d; border-radius: 9px; background: #0e0f15; }
 .referring-field__actions { display: flex; gap: 8px; align-items: center; }
 .referring-field__actions button { padding: 6px 12px; font-size: 11px; }
+
+/* Lista del médico en vivo: estudios nuevos, imágenes llegando y visor en la otra pantalla */
+.studylist__live { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #4fb37a; box-shadow: 0 0 0 0 rgba(79, 179, 122, .6); animation: studylist-pulse 2s infinite; vertical-align: middle; }
+@keyframes studylist-pulse { 0% { box-shadow: 0 0 0 0 rgba(79, 179, 122, .55); } 70% { box-shadow: 0 0 0 7px rgba(79, 179, 122, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 179, 122, 0); } }
+.studylist__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font: 11px/1.2 ui-monospace, monospace; white-space: nowrap; }
+.studylist__meta em { font-style: normal; opacity: .8; }
+.studylist__meta.is-growing { color: #7fd3a1; }
+.studylist__new { padding: 3px 8px; border-radius: 999px; background: rgba(210, 105, 74, .18); color: #f0b79f; font: 700 9.5px/1 inherit; font-style: normal; letter-spacing: .05em; text-transform: uppercase; }
+.studylist__list > li.is-fresh .studylist__card { border-color: rgba(210, 105, 74, .55); }
+.studylist__screens { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid #2a3140; border-radius: 9px; background: var(--raised); color: #f0b79f; font: 600 11px/1 inherit; cursor: pointer; }
+.studylist__screens:hover { border-color: rgba(210, 105, 74, .5); }
+.studylist__screens-on { color: #7fd3a1; font: 11px/1 ui-monospace, monospace; }
+@media (prefers-reduced-motion: reduce) { .studylist__live { animation: none; } }

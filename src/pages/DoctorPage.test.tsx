@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DoctorPage } from './DoctorPage';
+import { DoctorPage, LIST_POLL_MS } from './DoctorPage';
 import { getStudies, launchStudyViewer } from '../api/studies';
 import { getFilmPrinterStatus } from '../api/filmPrint';
 
@@ -43,14 +43,14 @@ describe('DoctorPage (lista de estudios)', () => {
     expect(screen.getByText('Tórax PA')).toBeInTheDocument();
   });
 
-  it('opens the apollo-full viewer in a new tab (with apolloStudyId) when a study is opened', async () => {
-    const fakeWin = { location: { href: '' }, close: vi.fn() } as unknown as Window;
+  it('opens the apollo-full viewer in the shared viewer window (with apolloStudyId)', async () => {
+    const fakeWin = { location: { href: '' }, close: vi.fn(), focus: vi.fn() } as unknown as Window;
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin);
     render(<DoctorPage />);
     const card = await screen.findByText('US mamario');
 
     fireEvent.click(card.closest('button')!);
-    expect(openSpy).toHaveBeenCalledWith('', '_blank');
+    expect(openSpy).toHaveBeenCalledWith('', 'belstrel-visor');
     expect(mockedLaunchViewer).toHaveBeenCalledWith('study-1');
     await waitFor(() =>
       expect((fakeWin as { location: { href: string } }).location.href).toContain('apolloStudyId=study-1')
@@ -58,7 +58,7 @@ describe('DoctorPage (lista de estudios)', () => {
     openSpy.mockRestore();
   });
 
-  it('shows "Placa" only when film printing is enabled and opens the print dialog', async () => {
+  it('shows "Placa" only for film modalities when film printing is enabled', async () => {
     vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: false, reachable: false });
     const { unmount } = render(<DoctorPage />);
     await screen.findByText('US mamario');
@@ -67,7 +67,25 @@ describe('DoctorPage (lista de estudios)', () => {
 
     vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: true, reachable: true, status: 'NORMAL' });
     render(<DoctorPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Imprimir placa de US mamario' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Imprimir placa de Tórax PA' }));
+    expect(screen.queryByRole('button', { name: 'Imprimir placa de US mamario' })).not.toBeInTheDocument();
     expect(await screen.findByRole('dialog', { name: 'Imprimir placa' })).toBeInTheDocument();
+  });
+
+  it('refreshes by itself and marks studies that just arrived', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<DoctorPage />);
+      await screen.findByText('US mamario');
+      const NEW = { ...STUDY, id: 'study-3', description: 'US abdomen', patientName: 'Nuevo, Paciente', studyInstanceUid: '1.2.5' };
+      const GROWN = { ...STUDY, instanceCount: 7 };
+      mockedGetStudies.mockResolvedValue({ items: [NEW, GROWN, OTHER], page: 1, pageSize: 100, total: 3, totalPages: 1 });
+      await vi.advanceTimersByTimeAsync(LIST_POLL_MS + 50);
+      expect(await screen.findByText('US abdomen')).toBeInTheDocument();
+      expect(screen.getByText('Nuevo')).toBeInTheDocument();
+      expect(screen.getByText(/7 img · llegando/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
