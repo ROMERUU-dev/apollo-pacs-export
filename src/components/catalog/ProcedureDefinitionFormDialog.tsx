@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { operationsApi, type ProcedureDefinition } from '../../api/operations';
 
-const MODALITIES = ['DX', 'MG', 'US', 'CT', 'MR', 'PT', 'NM'];
+const MODALITIES = ['DX', 'MG', 'US', 'PX', 'CR', 'CT', 'MR', 'PT', 'NM'];
 
 export function ProcedureDefinitionFormDialog({ definition, onClose, onSaved }: {
   definition?: ProcedureDefinition;

@@ -22,3 +22,21 @@ describe('Reception calculations', () => {
     expect(result).toEqual({ ingresos: 500, egresos: 50, tarjetas: 300 });
   });
 });
+
+describe('Caja guards', () => {
+  it('caps a card payment at the balance, tolerating the USD rounding of the exact balance', async () => {
+    const { cardOverpayLimit } = await import('./reception');
+    expect(cardOverpayLimit(1400, 1400, 'MXN')).toBeUndefined();
+    expect(cardOverpayLimit(1500, 1400, 'MXN')).toBe(1400);
+    // 1400 / 18.5 = 75.675… → the cashier types 75.68 (worth 1400.08): allowed.
+    expect(cardOverpayLimit(75.68, 1400, 'USD', 18.5)).toBeUndefined();
+    expect(cardOverpayLimit(80, 1400, 'USD', 18.5)).toBe(75.68);
+  });
+
+  it('turns an empty fund into 0 instead of a value the API rejects', async () => {
+    const { moneyOrZero } = await import('./reception');
+    expect(moneyOrZero('')).toBe('0');
+    expect(moneyOrZero(null)).toBe('0');
+    expect(moneyOrZero(' 250.5 ')).toBe('250.5');
+  });
+});
