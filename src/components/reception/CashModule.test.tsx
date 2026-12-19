@@ -77,3 +77,23 @@ describe('CashModule cobro sin errores del servidor', () => {
     expect(onOpen).toHaveBeenCalledWith('0', '0');
   });
 });
+
+describe('CashModule estudios cancelados', () => {
+  const open = { id: 'cash-3', status: 'open', opened_at: new Date().toISOString(), physical_mxn: '0', physical_usd: '0' } as never;
+
+  it('charges only what is left after a cancelled study and marks it', () => {
+    const quote = { id: 'q-2', status: 'scheduled', total_mxn: '1650.00', payable_mxn: '450.00', cancelled_line_ids: ['l-us'], created_at: '',
+      lines: [{ id: 'l-dx', name_snapshot: 'Tórax PA' }, { id: 'l-us', name_snapshot: 'US Abdomen' }] } as never;
+    render(<CashModule {...base} open={open} quotes={[quote]} onOpen={noop} />);
+    fireEvent.click(screen.getByText('Cotización de mostrador'));
+    expect(screen.getByText('Saldo').nextSibling?.textContent).toMatch(/450\.00/);
+    expect(screen.getAllByText(/US Abdomen \(cancelado\)/).length).toBeGreaterThan(0);
+  });
+
+  it('drops a quote whose studies were all cancelled from POR COBRAR', () => {
+    const quote = { id: 'q-3', status: 'scheduled', total_mxn: '450.00', payable_mxn: '0.00', cancelled_line_ids: ['l-dx'], created_at: '',
+      lines: [{ id: 'l-dx', name_snapshot: 'Tórax PA' }] } as never;
+    render(<CashModule {...base} open={open} quotes={[quote]} onOpen={noop} />);
+    expect(screen.getByText('No hay saldos pendientes.')).toBeInTheDocument();
+  });
+});

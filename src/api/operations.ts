@@ -107,7 +107,13 @@ export interface CampaignAttribution { id: string; campaign_id: string; order_id
 export interface CampaignSummary { campaign_id: string; procedures_attributed: number; encounters_involved: number; completed_count: number; modalities: Record<string, number> }
 export interface ExchangeRate { id: string; mxn_per_usd: string; effective_at: string; created_by: string; is_active: boolean }
 export interface QuoteLine { id: string; name_snapshot: string; quantity: string; currency: Currency; unit_amount: string; mxn_per_usd?: string; line_total_mxn: string }
-export interface Quote { id: string; patient_id?: string; status: string; total_mxn: string; created_at: string; lines: QuoteLine[] }
+export interface Quote {
+  id: string; patient_id?: string; status: string; total_mxn: string; created_at: string; lines: QuoteLine[];
+  /** What Caja charges now: total minus cancelled studies (API PR 26). Absent on older APIs; null = needs a payer decision. */
+  payable_mxn?: string | null;
+  /** Lines whose studies were all cancelled in Recepción: shown crossed out, not charged. */
+  cancelled_line_ids?: string[];
+}
 export interface CashSession { id: string; status: string; opened_by: string; opened_at: string; opening_mxn: string; opening_usd: string; physical_mxn: string; physical_usd: string; expected_mxn?: string; expected_usd?: string; counted_mxn?: string; counted_usd?: string; difference_mxn?: string }
 export interface PaymentComponent { method: 'cash' | 'card'; currency: Currency; amount: string; amount_mxn: string; mxn_per_usd?: string }
 export interface Payment { id: string; cash_session_id: string; quote_id: string; total_received_mxn: string; applied_mxn: string; change_mxn: string; created_at: string; components: PaymentComponent[] }
