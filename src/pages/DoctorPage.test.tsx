@@ -35,19 +35,20 @@ describe('DoctorPage (lista de estudios)', () => {
 
   it('lists studies and filters by the search box', async () => {
     render(<DoctorPage />);
-    await screen.findByText('US mamario');
-    expect(screen.getByText('Tórax PA')).toBeInTheDocument();
+    await screen.findByText('Paciente, Prueba');
+    expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
 
+    expect(screen.getByText('US mamario · ACC-1')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Buscar estudios'), { target: { value: 'tórax' } });
-    expect(screen.queryByText('US mamario')).not.toBeInTheDocument();
-    expect(screen.getByText('Tórax PA')).toBeInTheDocument();
+    expect(screen.queryByText('Paciente, Prueba')).not.toBeInTheDocument();
+    expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
   });
 
   it('opens the apollo-full viewer in the shared viewer window (with apolloStudyId)', async () => {
     const fakeWin = { location: { href: '' }, close: vi.fn(), focus: vi.fn() } as unknown as Window;
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin);
     render(<DoctorPage />);
-    const card = await screen.findByText('US mamario');
+    const card = await screen.findByText('Paciente, Prueba');
 
     fireEvent.click(card.closest('button')!);
     expect(openSpy).toHaveBeenCalledWith('', 'belstrel-visor');
@@ -61,7 +62,7 @@ describe('DoctorPage (lista de estudios)', () => {
   it('shows "Placa" only for film modalities when film printing is enabled', async () => {
     vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: false, reachable: false });
     const { unmount } = render(<DoctorPage />);
-    await screen.findByText('US mamario');
+    await screen.findByText('Paciente, Prueba');
     expect(screen.queryByRole('button', { name: /Imprimir placa de/ })).not.toBeInTheDocument();
     unmount();
 
@@ -76,12 +77,12 @@ describe('DoctorPage (lista de estudios)', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       render(<DoctorPage />);
-      await screen.findByText('US mamario');
+      await screen.findByText('Paciente, Prueba');
       const NEW = { ...STUDY, id: 'study-3', description: 'US abdomen', patientName: 'Nuevo, Paciente', studyInstanceUid: '1.2.5' };
       const GROWN = { ...STUDY, instanceCount: 7 };
       mockedGetStudies.mockResolvedValue({ items: [NEW, GROWN, OTHER], page: 1, pageSize: 100, total: 3, totalPages: 1 });
       await vi.advanceTimersByTimeAsync(LIST_POLL_MS + 50);
-      expect(await screen.findByText('US abdomen')).toBeInTheDocument();
+      expect(await screen.findByText('Nuevo, Paciente')).toBeInTheDocument();
       expect(screen.getByText('Nuevo')).toBeInTheDocument();
       expect(screen.getByText(/7 img · llegando/)).toBeInTheDocument();
     } finally {

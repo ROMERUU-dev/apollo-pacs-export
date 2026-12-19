@@ -272,3 +272,9 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .studylist__screens:hover { border-color: rgba(210, 105, 74, .5); }
 .studylist__screens-on { color: #7fd3a1; font: 11px/1 ui-monospace, monospace; }
 @media (prefers-reduced-motion: reduce) { .studylist__live { animation: none; } }
+/* Lista del médico: miniatura del estudio y el paciente en grande. */
+.studylist__thumb { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 7px; overflow: hidden; background: #0b0d12; border: 1px solid #232834; display: inline-flex; align-items: center; justify-content: center; }
+.studylist__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.studylist__card { padding: 8px 14px 8px 8px; }
+.studylist__main strong { font-size: 15.5px; letter-spacing: .01em; }
+.studylist__main small { margin-top: 3px; font-size: 11.5px; text-transform: none; color: #aeb4c0; }

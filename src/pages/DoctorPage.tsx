@@ -3,6 +3,7 @@ import { MonitorSmartphone, Printer, Search } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
+import { StudyThumb } from '../components/studies/StudyThumb';
 import {
   openViewerWindow,
   resolveViewerPlacement,
@@ -17,6 +18,11 @@ export const LIST_POLL_MS = 5_000;
 const FRESH_MS = 15 * 60_000;
 /** Modalidades que se imprimen en placa (DRYPIX). El ultrasonido se imprime en papel desde el visor. */
 const FILM_MODALITIES = new Set(['DX', 'CR', 'DR', 'MG', 'PX', 'IO']);
+
+/** DICOM person name ("CASTRO MUÑOZ^ADILENE^^^") as read by people: "CASTRO MUÑOZ ADILENE". */
+export function displayName(raw?: string): string {
+  return (raw || '').split('^').map((p) => p.trim()).filter(Boolean).join(' ') || 'Paciente sin nombre';
+}
 
 function timeLabel(iso?: string): string {
   if (!iso) return '';
@@ -184,10 +190,11 @@ export function DoctorPage() {
           const film = canPrintFilm(study);
           return <li key={study.id} className={`${film ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
             <button type="button" className="studylist__card" onClick={() => openStudy(study)} title="Abrir en el visor">
+              <StudyThumb studyUid={study.studyInstanceUid} instanceCount={study.instanceCount} />
               <i className="modality-chip">{study.modality}</i>
               <span className="studylist__main">
-                <strong>{study.description || 'Estudio'}</strong>
-                <small>{study.patientName}{study.accessionNumber ? ` · ${study.accessionNumber}` : ''}</small>
+                <strong>{displayName(study.patientName)}</strong>
+                <small>{study.description || 'Estudio'}{study.accessionNumber ? ` · ${study.accessionNumber}` : ''}</small>
               </span>
               {isFresh && <i className="studylist__new">Nuevo</i>}
               <span className={`studylist__meta${growing[study.id] ? ' is-growing' : ''}`}>
