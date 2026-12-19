@@ -94,4 +94,13 @@ describe('ReceptionPage direct orders', () => {
     await waitFor(() => expect(api.patientById).toHaveBeenCalledWith('p9'));
     expect(api.patientById).not.toHaveBeenCalledWith('p1');
   });
+
+  it('requires biological sex (only female or male) when registering a patient', async () => {
+    render(<ReceptionPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Órdenes' }));
+    fireEvent.click(screen.getByRole('button', { name: /Alta de paciente y orden/ }));
+    const sex = screen.getByRole('combobox', { name: 'Sexo biológico' }) as HTMLSelectElement;
+    expect(sex.required).toBe(true);
+    expect(Array.from(sex.options).filter((option) => !option.disabled).map((option) => option.value)).toEqual(['female', 'male']);
+  });
 });
