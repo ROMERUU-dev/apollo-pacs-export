@@ -1,6 +1,19 @@
 import { apiConfig } from './config';
 import { isApolloAuthenticationResponse } from '../auth';
 
+export const FRESH_AUTHENTICATION_MESSAGE = 'Por seguridad, vuelve a escribir tu contraseña para entrar a Caja.';
+
+/** The backend asks for a recent password entry (e.g. Cash) with `detail.code = "fresh_auth_required"`. */
+export function isFreshAuthenticationRequired(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const detail = (payload as Record<string, unknown>).detail;
+  return Boolean(detail && typeof detail === 'object' && (detail as Record<string, unknown>).code === 'fresh_auth_required');
+}
+
+export function isFreshAuthenticationError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401 && isFreshAuthenticationRequired(error.details);
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -64,12 +77,12 @@ export async function apiRequestWithResponse<T>(
   options: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   if (!path.startsWith('/')) {
-    throw new Error('Apollo API paths must start with "/".');
+    throw new Error('Belstrel PACS API paths must start with "/".');
   }
 
   const { body, json, headers: initialHeaders, timeoutMs, signal, ...requestInit } = options;
   if (body !== undefined && body !== null && json !== undefined) {
-    throw new Error('Use either "body" or "json" in an Apollo API request, not both.');
+    throw new Error('Use either "body" or "json" in a Belstrel PACS API request, not both.');
   }
 
   const headers = new Headers(initialHeaders);
@@ -104,7 +117,7 @@ export async function apiRequestWithResponse<T>(
     });
   } catch (error) {
     if (didTimeout && error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error(`Apollo API request timed out after ${timeoutMs}ms.`);
+      throw new Error(`Belstrel PACS API request timed out after ${timeoutMs}ms.`);
     }
 
     throw error;
@@ -114,8 +127,15 @@ export async function apiRequestWithResponse<T>(
     }
   }
 
+  if (response.status === 401 && !response.redirected) {
+    const payload = await readResponsePayload(response);
+    if (isFreshAuthenticationRequired(payload)) {
+      throw new ApiError(FRESH_AUTHENTICATION_MESSAGE, 401, payload);
+    }
+  }
+
   if (isApolloAuthenticationResponse(response)) {
-    throw new ApiError('Apollo session requires authentication.', 401);
+    throw new ApiError('Belstrel PACS session requires authentication.', 401);
   }
 
   const payload = await readResponsePayload(response);
@@ -123,7 +143,7 @@ export async function apiRequestWithResponse<T>(
   if (!response.ok) {
     const detail = getErrorMessage(payload, response);
     throw new ApiError(
-      `Apollo API request failed (${response.status}): ${detail}`,
+      `Belstrel PACS API request failed (${response.status}): ${detail}`,
       response.status,
       payload,
     );

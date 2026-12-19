@@ -18,7 +18,7 @@ function syntheticPrintDocument(profile: DeviceProfile) {
   document.issuedAt = new Date().toISOString();
   document.header = { lines: ['PRUEBA DE IMPRESIÓN', 'Bridge: Connected'] };
   document.facility = {
-    name: 'APOLLO PACS',
+    name: 'BELSTREL PACS',
     ...(profile.ticket?.logoEnabled && profile.ticket.logo ? { logoReference: profile.ticket.logo.assetId } : {}),
   };
   delete document.customer;
@@ -123,7 +123,7 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
     {!profile ? <p>Cargando perfil local…</p> : <>
       <label>Impresora
         <select aria-label="Impresora" value={profile.selectedPrinterId ?? ''} onChange={(event) => void updateProfile({ printerId: event.target.value })}>
-          {!printers.length && <option value={profile.selectedPrinterId ?? ''}>Sin queue Apollo disponible</option>}
+          {!printers.length && <option value={profile.selectedPrinterId ?? ''}>Sin impresora Belstrel disponible</option>}
           {printers.map((printer) => <option value={printer.id} key={printer.id}>{printer.name} · {printer.connectionType ?? 'unknown'}</option>)}
         </select>
       </label>
