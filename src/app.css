@@ -229,3 +229,19 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 @media (min-width: 821px) {
   .quote-pane { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 96px); }
 }
+/* Imprimir placa (DICOM Print a la DRYPIX) */
+.studylist__row { display: flex; align-items: stretch; gap: 8px; }
+.studylist__row .studylist__card { flex: 1; min-width: 0; }
+.studylist__print { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid #232834; border-radius: 10px; background: var(--card); color: #f0b79f; font: 600 11px/1 inherit; cursor: pointer; }
+.studylist__print:hover { border-color: rgba(210, 105, 74, .5); background: rgba(210, 105, 74, .08); }
+.film-print-dialog { width: min(820px, 100%); }
+.film-print-options { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
+.film-print-options label { display: grid; gap: 4px; color: #9897aa; font-size: 11px; }
+.film-print-options input { width: 80px; }
+.film-print-count { margin-left: auto; color: #9897aa; font: 12px ui-monospace, monospace; }
+.film-print-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; max-height: 46vh; overflow: auto; }
+.film-print-thumb { position: relative; display: grid; gap: 4px; width: 100%; padding: 6px; border: 2px solid #2a2a3a; border-radius: 10px; background: #0b0b10; color: #c9c8d6; cursor: pointer; }
+.film-print-thumb img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; border-radius: 6px; }
+.film-print-thumb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; text-align: left; }
+.film-print-thumb.selected { border-color: #d2694a; }
+.film-print-thumb b { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #d2694a; color: #fff; font-size: 12px; }

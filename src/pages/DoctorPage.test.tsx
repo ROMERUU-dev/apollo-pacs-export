@@ -2,11 +2,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DoctorPage } from './DoctorPage';
 import { getStudies, launchStudyViewer } from '../api/studies';
+import { getFilmPrinterStatus } from '../api/filmPrint';
 
 vi.mock('../api/studies', () => ({
   getStudies: vi.fn(),
   launchStudyViewer: vi.fn(),
   safeViewerUrl: (url?: string) => url,
+}));
+
+vi.mock('../api/filmPrint', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/filmPrint')>()),
+  getFilmPrinterStatus: vi.fn().mockResolvedValue({ enabled: false, reachable: false }),
+  listStudyImages: vi.fn().mockResolvedValue([]),
 }));
 
 const mockedGetStudies = vi.mocked(getStudies);
@@ -49,5 +56,18 @@ describe('DoctorPage (lista de estudios)', () => {
       expect((fakeWin as { location: { href: string } }).location.href).toContain('apolloStudyId=study-1')
     );
     openSpy.mockRestore();
+  });
+
+  it('shows "Placa" only when film printing is enabled and opens the print dialog', async () => {
+    vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: false, reachable: false });
+    const { unmount } = render(<DoctorPage />);
+    await screen.findByText('US mamario');
+    expect(screen.queryByRole('button', { name: /Imprimir placa de/ })).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: true, reachable: true, status: 'NORMAL' });
+    render(<DoctorPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Imprimir placa de US mamario' }));
+    expect(await screen.findByRole('dialog', { name: 'Imprimir placa' })).toBeInTheDocument();
   });
 });
