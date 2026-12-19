@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   patients: vi.fn(), orders: vi.fn(), catalog: vi.fn(), rates: vi.fn(), quotes: vi.fn(), catalogDetail: vi.fn(),
   createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(), patientById: vi.fn(),
-  referringPhysicians: vi.fn(), createReferringPhysician: vi.fn(),
+  referringPhysicians: vi.fn(), createReferringPhysician: vi.fn(), createPatient: vi.fn(),
 }));
 vi.mock('../api/operations', () => ({ operationsApi: api }));
 vi.mock('../api/studies', () => ({ getStudies: vi.fn().mockResolvedValue({ items: [] }) }));
@@ -102,5 +102,53 @@ describe('ReceptionPage direct orders', () => {
     const sex = screen.getByRole('combobox', { name: 'Sexo biológico' }) as HTMLSelectElement;
     expect(sex.required).toBe(true);
     expect(Array.from(sex.options).filter((option) => !option.disabled).map((option) => option.value)).toEqual(['female', 'male']);
+  });
+
+  async function fillNewPatient() {
+    render(<ReceptionPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Órdenes' }));
+    fireEvent.click(screen.getByRole('button', { name: /Alta de paciente y orden/ }));
+    const form = screen.getByRole('button', { name: 'Guardar paciente' }).closest('form') as HTMLFormElement;
+    fireEvent.change(form.querySelector('input[name="first_name"]') as HTMLInputElement, { target: { value: ' Juan  ' } });
+    fireEvent.change(form.querySelector('input[name="last_name"]') as HTMLInputElement, { target: { value: 'Gómez' } });
+    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '1975-01-02' } });
+    fireEvent.change(form.querySelector('select[name="sex"]') as HTMLSelectElement, { target: { value: 'male' } });
+    return form;
+  }
+
+  it('a new patient is picked in the order form right away, even if the list did not include it', async () => {
+    api.createPatient.mockResolvedValue({ id: 'p9', mrn: 'RPP009', first_name: 'Juan', last_name: 'Gómez', birth_date: '1975-01-02', sex: 'male' });
+    const form = await fillNewPatient();
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar paciente' }));
+    await screen.findByText('Paciente registrado. Ya está elegido en la orden.');
+    expect(api.createPatient).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Juan', second_last_name: null, phone: null, allow_potential_duplicate: false }));
+    const select = document.querySelector('select[name="patient_id"]') as HTMLSelectElement;
+    expect(select.value).toBe('p9');
+  });
+
+  it('a possible duplicate shows the existing patients instead of failing and wiping the form', async () => {
+    const existing = { id: 'p7', mrn: 'RPP007', first_name: 'Juan', last_name: 'Gómez', birth_date: '1975-01-02', sex: 'male' };
+    const { ApiError } = await import('../api/client');
+    api.createPatient.mockRejectedValueOnce(new ApiError('Encontramos pacientes que podrían corresponder a la misma persona.', 409, { detail: { code: 'potential_duplicate', message: 'x', candidates: [existing] } }));
+    const form = await fillNewPatient();
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar paciente' }));
+    fireEvent.click(await within(form).findByRole('button', { name: /Usar existente/ }));
+    expect((document.querySelector('select[name="patient_id"]') as HTMLSelectElement).value).toBe('p7');
+    // The typed data stays in the form (it used to be wiped on any error).
+    expect((form.querySelector('input[name="last_name"]') as HTMLInputElement).value).toBe('Gómez');
+  });
+
+  it('the duplicate warning can register a different person anyway', async () => {
+    const existing = { id: 'p7', mrn: 'RPP007', first_name: 'Juan', last_name: 'Gómez', birth_date: '1975-01-02', sex: 'male' };
+    const { ApiError } = await import('../api/client');
+    api.createPatient
+      .mockRejectedValueOnce(new ApiError('dup', 409, { detail: { code: 'potential_duplicate', candidates: [existing] } }))
+      .mockResolvedValueOnce({ ...existing, id: 'p8', mrn: 'RPP008' });
+    const form = await fillNewPatient();
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar paciente' }));
+    fireEvent.click(await within(form).findByRole('button', { name: 'Es otra persona, registrar' }));
+    await screen.findByText('Paciente registrado. Ya está elegido en la orden.');
+    expect(api.createPatient).toHaveBeenLastCalledWith(expect.objectContaining({ allow_potential_duplicate: true }));
+    expect((document.querySelector('select[name="patient_id"]') as HTMLSelectElement).value).toBe('p8');
   });
 });

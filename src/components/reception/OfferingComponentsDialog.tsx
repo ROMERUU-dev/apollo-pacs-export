@@ -126,7 +126,7 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
       {mode === 'new' && <form className="patient-form" onSubmit={createAndAttach}>
         <div className="field-pair">
           <label>Código<input name="code" required placeholder="Ej. PD-MG-BILAT" /></label>
-          <label>Modalidad<select name="modality" defaultValue="DX"><option>DX</option><option>US</option><option>CT</option><option>MR</option><option>MG</option><option>PT</option><option>NM</option></select></label>
+          <label>Modalidad<select name="modality" defaultValue="DX"><option>DX</option><option>US</option><option>CT</option><option>MR</option><option>MG</option><option>PX</option><option>CR</option><option>PT</option><option>NM</option></select></label>
         </div>
         <label>Nombre del procedimiento<input name="name" required placeholder="Ej. Mastografía bilateral" /></label>
         <p className="form-note">Se crea la definición clínica y se agrega como componente en un solo paso.</p>

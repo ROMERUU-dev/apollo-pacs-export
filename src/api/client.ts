@@ -1,5 +1,6 @@
 import { apiConfig } from './config';
 import { isApolloAuthenticationResponse } from '../auth';
+import { apiErrorMessage, statusMessage } from './errorMessages';
 
 export const FRESH_AUTHENTICATION_MESSAGE = 'Por seguridad, vuelve a escribir tu contraseña para entrar a Caja.';
 
@@ -51,16 +52,7 @@ async function readResponsePayload(response: Response): Promise<unknown> {
 }
 
 function getErrorMessage(payload: unknown, response: Response): string {
-  if (typeof payload === 'string' && payload.trim()) return payload.trim();
-
-  if (payload && typeof payload === 'object') {
-    const error = payload as Record<string, unknown>;
-    for (const key of ['message', 'detail', 'error', 'title']) {
-      if (typeof error[key] === 'string' && error[key]) return error[key];
-    }
-  }
-
-  return response.statusText || `HTTP ${response.status}`;
+  return apiErrorMessage(payload) ?? statusMessage(response.status);
 }
 
 /**
@@ -143,7 +135,7 @@ export async function apiRequestWithResponse<T>(
   if (!response.ok) {
     const detail = getErrorMessage(payload, response);
     throw new ApiError(
-      `Belstrel PACS API request failed (${response.status}): ${detail}`,
+      detail,
       response.status,
       payload,
     );
@@ -155,4 +147,12 @@ export async function apiRequestWithResponse<T>(
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T | undefined> {
   const result = await apiRequestWithResponse<T>(path, options);
   return result.data;
+}
+
+/** Patients the API returned with a 409 potential_duplicate, or undefined for any other error. */
+export function potentialDuplicateCandidates<T = import('./operations').Patient>(error: unknown): T[] | undefined {
+  if (!(error instanceof ApiError) || error.status !== 409) return undefined;
+  const detail = (error.details as { detail?: unknown } | undefined)?.detail as { code?: unknown; candidates?: unknown } | undefined;
+  if (!detail || detail.code !== 'potential_duplicate' || !Array.isArray(detail.candidates)) return undefined;
+  return detail.candidates as T[];
 }
