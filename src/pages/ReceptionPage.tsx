@@ -60,7 +60,11 @@ export function ReceptionPage() {
   const load = useCallback(async () => {
     try {
       const values = await Promise.all([operationsApi.patients(), operationsApi.orders(), operationsApi.catalog(), operationsApi.rates(), operationsApi.quotes(), getStudies({ page: 1, pageSize: 100 })]);
-      setPatients(values[0]); setOrders(values[1]); setCatalog(values[2]); setRates(values[3]); setQuotes(values[4]); setStudies(values[5].items); setError(undefined);
+      // The patient list is capped at 100; fetch the ones that quotes and orders point to so Caja shows real names.
+      const known = new Set(values[0].map((item) => item.id));
+      const missingIds = [...new Set([...values[4].map((quote) => quote.patient_id), ...values[1].map((order) => order.patient_id)])].filter((id): id is string => !!id && !known.has(id));
+      const extra = (await Promise.allSettled(missingIds.map((id) => operationsApi.patientById(id)))).flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+      setPatients([...values[0], ...extra]); setOrders(values[1]); setCatalog(values[2]); setRates(values[3]); setQuotes(values[4]); setStudies(values[5].items); setError(undefined);
     } catch (e) { setError(msg(e)); }
   }, []);
   useEffect(() => { void load(); }, [load]);

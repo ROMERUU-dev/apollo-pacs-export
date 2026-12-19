@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   patients: vi.fn(), orders: vi.fn(), catalog: vi.fn(), rates: vi.fn(), quotes: vi.fn(), catalogDetail: vi.fn(),
-  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(),
+  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(), patientById: vi.fn(),
 }));
 vi.mock('../api/operations', () => ({ operationsApi: api }));
 vi.mock('../api/studies', () => ({ getStudies: vi.fn().mockResolvedValue({ items: [] }) }));
@@ -56,5 +56,13 @@ describe('ReceptionPage direct orders', () => {
     await screen.findByText('Cotización creada. Ya se puede cobrar en Caja.');
     expect(api.createQuote).toHaveBeenCalledWith(['c1'], 'p1');
     expect(api.scheduleQuote).not.toHaveBeenCalled();
+  });
+
+  it('loads patients of pending quotes that are outside the first page', async () => {
+    api.quotes.mockResolvedValue([{ id: 'q9', patient_id: 'p9', status: 'scheduled', total_mxn: '350', created_at: '2026-12-19', lines: [] }]);
+    api.patientById.mockResolvedValue({ id: 'p9', mrn: 'RPP009', first_name: 'Luis', last_name: 'Pérez', birth_date: '1980-01-01', sex: 'male' });
+    render(<ReceptionPage />);
+    await waitFor(() => expect(api.patientById).toHaveBeenCalledWith('p9'));
+    expect(api.patientById).not.toHaveBeenCalledWith('p1');
   });
 });
