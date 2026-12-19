@@ -223,3 +223,9 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .studylist__open { margin-left: auto; color: var(--accent); font-size: 9px; font-style: normal; letter-spacing: .04em; text-transform: uppercase; opacity: 0; transition: opacity .12s ease; white-space: nowrap; }
 .studylist__card:hover .studylist__open { opacity: 1; }
 .studylist__empty { padding: 22px; text-align: center; color: var(--muted); }
+
+/* Cotizador: total y "Crear cotización y agendar" justo debajo de los estudios agregados, y el panel acompaña el scroll del catálogo. */
+.quote-items { flex: 0 1 auto; }
+@media (min-width: 821px) {
+  .quote-pane { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 96px); }
+}
