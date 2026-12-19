@@ -1,34 +1,136 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Printer, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MonitorSmartphone, Printer, Search } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
+import { StudyThumb } from '../components/studies/StudyThumb';
+import {
+  openViewerWindow,
+  resolveViewerPlacement,
+  screensApiAvailable,
+  screensPermission,
+  type ViewerPlacement,
+} from '../lib/viewerWindow';
+
+/** Cada cuánto se vuelve a pedir la lista (solo con la pestaña visible). */
+export const LIST_POLL_MS = 5_000;
+/** Cuánto tiempo un estudio recién llegado lleva la marca "Nuevo". */
+const FRESH_MS = 15 * 60_000;
+/** Modalidades que se imprimen en placa (DRYPIX). El ultrasonido se imprime en papel desde el visor. */
+const FILM_MODALITIES = new Set(['DX', 'CR', 'DR', 'MG', 'PX', 'IO']);
+
+/** DICOM person name ("CASTRO MUÑOZ^ADILENE^^^") as read by people: "CASTRO MUÑOZ ADILENE". */
+export function displayName(raw?: string): string {
+  return (raw || '').split('^').map((p) => p.trim()).filter(Boolean).join(' ') || 'Paciente sin nombre';
+}
+
+function timeLabel(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  const hm = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  return sameDay ? hm : `${d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} ${hm}`;
+}
 
 /**
- * Lista de estudios (médico). The reading list: search + the studies, nothing else. Opening a study
- * launches the apollo-full viewer in its own tab (carrying apolloStudyId so the viewer's in-panel
- * report editor loads that study). Reporting lives inside the viewer now, not on this page.
+ * Lista de estudios (médico). Se actualiza sola cada pocos segundos: los estudios que van llegando
+ * aparecen arriba con la marca "Nuevo" y el conteo de imágenes sube mientras el equipo sigue
+ * mandando. Abrir un estudio usa SIEMPRE la misma ventana del visor; con dos pantallas esa ventana
+ * se coloca en la otra pantalla (la lista se queda en la lateral, el visor en la del iMac).
  */
 export function DoctorPage() {
   const [studies, setStudies] = useState<StudySummary[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [printer, setPrinter] = useState<FilmPrinterStatus>();
   const [printing, setPrinting] = useState<StudySummary>();
+  const [fresh, setFresh] = useState<Record<string, number>>({});
+  const [growing, setGrowing] = useState<Record<string, boolean>>({});
+  const [placement, setPlacement] = useState<ViewerPlacement>();
+  const [screensState, setScreensState] = useState<string>('unsupported');
+  const known = useRef<Map<string, number> | null>(null);
 
-  useEffect(() => {
-    getStudies({ page: 1, pageSize: 200 })
-      .then((r) => setStudies(r.items))
-      .catch((e: Error) => setError(e.message));
-    // The print button only shows when the API has film printing turned on; a failure just hides it.
-    getFilmPrinterStatus().then(setPrinter).catch(() => setPrinter(undefined));
+  const refresh = useCallback(async () => {
+    const r = await getStudies({ page: 1, pageSize: 100 });
+    const previous = known.current;
+    const next = new Map<string, number>();
+    const added: string[] = [];
+    const grew: Record<string, boolean> = {};
+    for (const s of r.items) {
+      next.set(s.id, s.instanceCount);
+      if (previous) {
+        const before = previous.get(s.id);
+        if (before === undefined) added.push(s.id);
+        else if (s.instanceCount > before) grew[s.id] = true;
+      }
+    }
+    known.current = next;
+    setStudies(r.items);
+    setGrowing(grew);
+    if (added.length) {
+      const now = Date.now();
+      setFresh((f) => {
+        const copy = { ...f };
+        added.forEach((id) => { copy[id] = now; });
+        return copy;
+      });
+    }
+    setError(undefined);
   }, []);
 
-  // Open the viewer in its own tab: open a blank tab synchronously (so the popup blocker allows it),
-  // then point it at the viewer URL once it resolves, with the backend study id for the report panel.
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (stopped) return;
+      if (document.visibilityState === 'visible') {
+        try { await refresh(); } catch (e) { if (!known.current) setError((e as Error).message); }
+        setLoaded(true);
+      }
+      if (!stopped) timer = setTimeout(tick, LIST_POLL_MS);
+    };
+    void tick();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') { clearTimeout(timer); void tick(); }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    // El botón de placa solo aparece si la API tiene la impresión encendida; si falla, se oculta.
+    getFilmPrinterStatus().then(setPrinter).catch(() => setPrinter(undefined));
+    return () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }, [refresh]);
+
+  // Dos pantallas: si el permiso ya está dado, ubicar el visor sin preguntar.
+  useEffect(() => {
+    let alive = true;
+    const load = () => resolveViewerPlacement().then((p) => { if (alive) setPlacement(p); }).catch(() => undefined);
+    screensPermission().then((state) => {
+      if (!alive) return;
+      setScreensState(state);
+      if (state === 'granted') void resolveViewerPlacement(load).then((p) => { if (alive) setPlacement(p); }).catch(() => undefined);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  async function enableScreens() {
+    try {
+      const p = await resolveViewerPlacement();
+      setPlacement(p);
+      setScreensState('granted');
+      setNotice(p ? 'Listo: el visor se abrirá en la otra pantalla.' : 'Solo se detecta una pantalla.');
+    } catch {
+      setScreensState('denied');
+      setNotice('El navegador no dio permiso para usar las dos pantallas.');
+    }
+  }
+
+  // Abrir la ventana del visor de forma síncrona (para que el bloqueador la permita) y luego
+  // apuntarla al visor con el id del estudio para el panel de reporte.
   function openViewer(study: StudySummary) {
-    const win = window.open('', '_blank');
+    const win = openViewerWindow(placement);
     if (!win) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
     launchStudyViewer(study.id)
       .then((value) => {
@@ -37,10 +139,11 @@ export function DoctorPage() {
         const sep = url.includes('?') ? '&' : '?';
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
       })
-      .catch((e) => { win.close(); setError((e as Error).message); });
+      .catch((e) => { setError((e as Error).message); });
   }
   function openStudy(study: StudySummary) {
     setNotice(undefined);
+    setFresh((f) => { if (!(study.id in f)) return f; const copy = { ...f }; delete copy[study.id]; return copy; });
     if (!study.viewerAvailable) { setNotice('Este estudio no tiene imágenes disponibles para el visor.'); return; }
     openViewer(study);
   }
@@ -55,9 +158,12 @@ export function DoctorPage() {
     );
   }, [studies, query]);
 
+  const now = Date.now();
+  const canPrintFilm = (s: StudySummary) => !!printer?.enabled && s.viewerAvailable && FILM_MODALITIES.has((s.modality || '').toUpperCase());
+
   return <div className="screen-page doctor-page">
     <div className="view-label">LISTA DE ESTUDIOS</div>
-    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Abre un estudio para verlo y reportarlo en el visor.</p></div></div>
+    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Se actualiza sola. Abre un estudio para verlo y reportarlo en el visor.</p></div></div>
     <section className="module-shell studylist">
       <div className="studylist__bar">
         <span className="studylist__search">
@@ -70,29 +176,43 @@ export function DoctorPage() {
             aria-label="Buscar estudios"
           />
         </span>
-        <span className="studylist__count">{filtered.length} estudio{filtered.length === 1 ? '' : 's'}</span>
+        {screensApiAvailable() && screensState !== 'granted' && screensState !== 'unsupported' && (
+          <button type="button" className="studylist__screens" onClick={() => void enableScreens()} title="Abrir el visor en la otra pantalla">
+            <MonitorSmartphone size={14} aria-hidden="true" /><span>Usar 2 pantallas</span>
+          </button>
+        )}
+        {placement && <span className="studylist__screens-on" title="El visor se abre en la otra pantalla">2 pantallas</span>}
+        <span className="studylist__count"><i className="studylist__live" aria-hidden="true" />{filtered.length} estudio{filtered.length === 1 ? '' : 's'}</span>
       </div>
       <ul className="studylist__list">
-        {filtered.map((study) => (
-          <li key={study.id} className={printer?.enabled ? 'studylist__row' : undefined}>
+        {filtered.map((study) => {
+          const isFresh = fresh[study.id] !== undefined && now - fresh[study.id] < FRESH_MS;
+          const film = canPrintFilm(study);
+          return <li key={study.id} className={`${film ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
             <button type="button" className="studylist__card" onClick={() => openStudy(study)} title="Abrir en el visor">
+              <StudyThumb studyUid={study.studyInstanceUid} instanceCount={study.instanceCount} />
               <i className="modality-chip">{study.modality}</i>
               <span className="studylist__main">
-                <strong>{study.description || 'Estudio'}</strong>
-                <small>{study.patientName}{study.accessionNumber ? ` · ${study.accessionNumber}` : ''}</small>
+                <strong>{displayName(study.patientName)}</strong>
+                <small>{study.description || 'Estudio'}{study.accessionNumber ? ` · ${study.accessionNumber}` : ''}</small>
+              </span>
+              {isFresh && <i className="studylist__new">Nuevo</i>}
+              <span className={`studylist__meta${growing[study.id] ? ' is-growing' : ''}`}>
+                {study.instanceCount} img{growing[study.id] ? ' · llegando' : ''}
+                {study.performedAt ? <em>{timeLabel(study.performedAt)}</em> : null}
               </span>
               {study.status === 'error' && <i className="urgent-chip">Urgente</i>}
               {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir ↗</i>}
             </button>
-            {printer?.enabled && study.viewerAvailable && (
+            {film && (
               <button type="button" className="studylist__print" onClick={() => setPrinting(study)} title="Imprimir placa" aria-label={`Imprimir placa de ${study.description || 'estudio'}`}>
                 <Printer size={15} aria-hidden="true" /><span>Placa</span>
               </button>
             )}
-          </li>
-        ))}
+          </li>;
+        })}
         {!filtered.length && (
-          <li className="studylist__empty">{studies.length ? 'Sin resultados para la búsqueda.' : 'Sin estudios.'}</li>
+          <li className="studylist__empty">{studies.length ? 'Sin resultados para la búsqueda.' : loaded ? 'Sin estudios.' : 'Cargando…'}</li>
         )}
       </ul>
       {notice && <div className="inline-notice doctor-error">{notice}</div>}

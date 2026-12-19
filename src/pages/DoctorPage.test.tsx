@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DoctorPage } from './DoctorPage';
+import { DoctorPage, LIST_POLL_MS } from './DoctorPage';
 import { getStudies, launchStudyViewer } from '../api/studies';
 import { getFilmPrinterStatus } from '../api/filmPrint';
 
@@ -35,22 +35,23 @@ describe('DoctorPage (lista de estudios)', () => {
 
   it('lists studies and filters by the search box', async () => {
     render(<DoctorPage />);
-    await screen.findByText('US mamario');
-    expect(screen.getByText('Tórax PA')).toBeInTheDocument();
+    await screen.findByText('Paciente, Prueba');
+    expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
 
+    expect(screen.getByText('US mamario · ACC-1')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Buscar estudios'), { target: { value: 'tórax' } });
-    expect(screen.queryByText('US mamario')).not.toBeInTheDocument();
-    expect(screen.getByText('Tórax PA')).toBeInTheDocument();
+    expect(screen.queryByText('Paciente, Prueba')).not.toBeInTheDocument();
+    expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
   });
 
-  it('opens the apollo-full viewer in a new tab (with apolloStudyId) when a study is opened', async () => {
-    const fakeWin = { location: { href: '' }, close: vi.fn() } as unknown as Window;
+  it('opens the apollo-full viewer in the shared viewer window (with apolloStudyId)', async () => {
+    const fakeWin = { location: { href: '' }, close: vi.fn(), focus: vi.fn() } as unknown as Window;
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin);
     render(<DoctorPage />);
-    const card = await screen.findByText('US mamario');
+    const card = await screen.findByText('Paciente, Prueba');
 
     fireEvent.click(card.closest('button')!);
-    expect(openSpy).toHaveBeenCalledWith('', '_blank');
+    expect(openSpy).toHaveBeenCalledWith('', 'belstrel-visor');
     expect(mockedLaunchViewer).toHaveBeenCalledWith('study-1');
     await waitFor(() =>
       expect((fakeWin as { location: { href: string } }).location.href).toContain('apolloStudyId=study-1')
@@ -58,16 +59,34 @@ describe('DoctorPage (lista de estudios)', () => {
     openSpy.mockRestore();
   });
 
-  it('shows "Placa" only when film printing is enabled and opens the print dialog', async () => {
+  it('shows "Placa" only for film modalities when film printing is enabled', async () => {
     vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: false, reachable: false });
     const { unmount } = render(<DoctorPage />);
-    await screen.findByText('US mamario');
+    await screen.findByText('Paciente, Prueba');
     expect(screen.queryByRole('button', { name: /Imprimir placa de/ })).not.toBeInTheDocument();
     unmount();
 
     vi.mocked(getFilmPrinterStatus).mockResolvedValue({ enabled: true, reachable: true, status: 'NORMAL' });
     render(<DoctorPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Imprimir placa de US mamario' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Imprimir placa de Tórax PA' }));
+    expect(screen.queryByRole('button', { name: 'Imprimir placa de US mamario' })).not.toBeInTheDocument();
     expect(await screen.findByRole('dialog', { name: 'Imprimir placa' })).toBeInTheDocument();
+  });
+
+  it('refreshes by itself and marks studies that just arrived', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<DoctorPage />);
+      await screen.findByText('Paciente, Prueba');
+      const NEW = { ...STUDY, id: 'study-3', description: 'US abdomen', patientName: 'Nuevo, Paciente', studyInstanceUid: '1.2.5' };
+      const GROWN = { ...STUDY, instanceCount: 7 };
+      mockedGetStudies.mockResolvedValue({ items: [NEW, GROWN, OTHER], page: 1, pageSize: 100, total: 3, totalPages: 1 });
+      await vi.advanceTimersByTimeAsync(LIST_POLL_MS + 50);
+      expect(await screen.findByText('Nuevo, Paciente')).toBeInTheDocument();
+      expect(screen.getByText('Nuevo')).toBeInTheDocument();
+      expect(screen.getByText(/7 img · llegando/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
