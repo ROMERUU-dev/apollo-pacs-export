@@ -92,7 +92,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Lote F3: dashboard, lote de presentación, pago de dependencia y conciliación (Caso A)', async ({ page }) => {
   await page.goto('/cuentas-por-cobrar');
-  await expect(page.getByText('Esperado')).toBeVisible();
+  await expect(page.locator('.receivable-summary-card').getByText('Esperado')).toBeVisible();
   await expect(page.locator('.receivable-summary-card').filter({ hasText: 'Esperado' }).getByText('$750.00')).toBeVisible();
 
   // Select payer and go to batches.
