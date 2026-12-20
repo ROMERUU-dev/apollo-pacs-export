@@ -1,4 +1,5 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
 import { BelkaLogo } from './components/brand';
 import radioEmblem from './components/brand/radiodiagnostico-emblema.svg';
 import { CLINIC } from './brand';
@@ -39,9 +40,16 @@ function RoleHome() {
   return <Navigate to={to} replace />;
 }
 
+/** The Aviso de Privacidad is a static page, so patients can read it without signing in. */
+function PrivacyNotice() {
+  useEffect(() => { window.location.replace('/privacidad.html'); }, []);
+  return null;
+}
+
 function App() {
   return <Routes>
     <Route path="/portal" element={<PortalPage />} />
+    <Route path="/privacidad" element={<PrivacyNotice />} />
     <Route path="*" element={<SessionProvider><Layout><Routes>
       <Route path="/" element={<RoleHome />} />
       <Route path="/recepcion" element={<RoleRoute roles={RECEPTION}><ReceptionPage /></RoleRoute>} />

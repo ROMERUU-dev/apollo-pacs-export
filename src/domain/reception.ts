@@ -47,7 +47,7 @@ export const priorityLabel = (priority?: string | null) => PRIORITY_LABELS[prior
 
 /** Cash movement kinds as the cashier reads them. */
 export const CASH_MOVEMENT_LABELS: Record<string, string> = {
-  payment: 'Cobro', change: 'Cambio entregado', deposit: 'Entrada', withdrawal: 'Egreso', opening: 'Fondo inicial',
+  payment: 'Cobro', change: 'Cambio entregado', deposit: 'Entrada', withdrawal: 'Egreso', opening: 'Fondo inicial', refund: 'Devolución',
 };
 export const cashMovementLabel = (kind: string) => CASH_MOVEMENT_LABELS[kind] ?? kind;
 

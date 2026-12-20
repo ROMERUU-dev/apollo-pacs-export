@@ -57,3 +57,10 @@ describe('textos que lee la persona', () => {
     expect(cashMovementLabel('otro')).toBe('otro');
   });
 });
+
+describe('devoluciones en Caja', () => {
+  it('nombra la devolución en español', async () => {
+    const { cashMovementLabel } = await import('./reception');
+    expect(cashMovementLabel('refund')).toBe('Devolución');
+  });
+});
