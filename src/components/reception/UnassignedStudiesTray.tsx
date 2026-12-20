@@ -34,7 +34,7 @@ function matchLabel(score: number): { text: string; tone: 'high' | 'medium' | 'l
   return { text: 'Coincidencia baja', tone: 'low' };
 }
 
-interface PendingJoin { patient: PatientSuggestion; orderId: string | null }
+interface PendingJoin { patient: PatientSuggestion; fromSearch: boolean }
 interface Undoable { studyId: string; message: string }
 
 /**
@@ -51,6 +51,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   const [selectedId, setSelectedId] = useState<string>();
   const [suggestions, setSuggestions] = useState<PatientSuggestion[]>();
   const [suggestionsError, setSuggestionsError] = useState<string>();
+  const [suggestionsTry, setSuggestionsTry] = useState(0);
   const [orderChoice, setOrderChoice] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<PatientSuggestion[]>();
@@ -82,16 +83,16 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   }, [load]);
 
   // Al cambiar de estudio todo lo elegido para el anterior se olvida.
+  useEffect(() => { setSearch(''); setResults(undefined); setOrderChoice({}); setPending(undefined); }, [selectedId]);
   useEffect(() => {
-    setSuggestions(undefined); setSuggestionsError(undefined); setSearch(''); setResults(undefined);
-    setOrderChoice({}); setPending(undefined);
+    setSuggestions(undefined); setSuggestionsError(undefined);
     if (!selectedId) return;
     let alive = true;
     unassignedStudiesApi.suggestions(selectedId)
       .then((items) => { if (alive) setSuggestions(items); })
       .catch((e) => { if (alive) setSuggestionsError(friendlyError(e, 'buscar sugerencias')); });
     return () => { alive = false; };
-  }, [selectedId]);
+  }, [selectedId, suggestionsTry]);
 
   useEffect(() => {
     setResults(undefined); setSearchError(undefined);
@@ -114,16 +115,17 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   }
 
   function requestJoin(item: PatientSuggestion, fromSearch: boolean) {
-    const orderId = chosenOrderFor(item);
+    const runnerUp = suggestions?.[1];
+    // Un clic solo si es la primera sugerencia, alta, y ninguna otra se le acerca ni trae el nombre igual.
     const onlyClearMatch = !fromSearch && suggestions?.length && suggestions[0].patient_id === item.patient_id
-      && item.score >= 75 && (suggestions.length === 1 || suggestions[1].score < 75);
-    if (onlyClearMatch) void join(item, orderId); else setPending({ patient: item, orderId });
+      && item.score >= 75 && (!runnerUp || (runnerUp.score < 60 && !runnerUp.reasons.includes('Nombre igual')));
+    if (onlyClearMatch) void join(item, chosenOrderFor(item)); else setPending({ patient: item, fromSearch });
   }
 
   async function join(item: PatientSuggestion, orderId: string | null) {
     if (!selected) return;
     const study = selected;
-    setBusy('join'); setError(undefined); setPending(undefined);
+    setBusy('join'); setError(undefined); setPending(undefined); setUndoable(undefined);
     try {
       const result = await unassignedStudiesApi.assign(study.id, item.patient_id, orderId);
       const order = item.open_orders.find((o) => o.id === orderId);
@@ -140,7 +142,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   }
 
   async function undo(studyId: string) {
-    setBusy('undo'); setError(undefined);
+    setBusy('undo'); setError(undefined); setUndoable(undefined);
     try {
       const result = await unassignedStudiesApi.undo(studyId);
       setUndoable({ studyId: '', message: `Listo, se deshizo. El estudio regresó a la bandeja.${result.note ? ` ${result.note}` : ''}` });
@@ -162,11 +164,13 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
       </header>
       {item.reasons.length > 0 && <ul className="suggestion-reasons">{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
       {item.open_orders.length > 0 && <fieldset className="suggestion-orders">
-        <legend>Unir también a su orden de hoy</legend>
+        <legend>Unir también a su orden de ese día</legend>
         {item.open_orders.map((order) => <label key={order.id}><input type="radio" name={`order-${fromSearch ? 's' : 'g'}-${item.patient_id}`} checked={chosen === order.id} onChange={() => setOrderChoice({ ...orderChoice, [item.patient_id]: order.id })} /><span>{order.modality} · {order.description ?? 'Estudio'} · {orderTime(order.scheduled_at)} <small>({order.accession_number})</small></span></label>)}
         <label><input type="radio" name={`order-${fromSearch ? 's' : 'g'}-${item.patient_id}`} checked={chosen === null} onChange={() => setOrderChoice({ ...orderChoice, [item.patient_id]: 'none' })} /><span>Solo a su expediente, sin orden</span></label>
       </fieldset>}
-      <button className={fromSearch || label.tone !== 'high' ? 'secondary-action' : 'primary-action'} disabled={!!busy} onClick={() => requestJoin(item, fromSearch)}>{busy === 'join' ? 'Uniendo…' : 'Unir a este paciente'}</button>
+      {pending && pending.patient.patient_id === item.patient_id && pending.fromSearch === fromSearch
+        ? <ConfirmJoin patient={item} order={item.open_orders.find((o) => o.id === chosen)} busy={!!busy} onCancel={() => setPending(undefined)} onConfirm={() => void join(item, chosenOrderFor(item))} />
+        : <button className={fromSearch || label.tone !== 'high' ? 'secondary-action' : 'primary-action'} disabled={!!busy} onClick={() => requestJoin(item, fromSearch)}>{busy === 'join' ? 'Uniendo…' : 'Unir a este paciente'}</button>}
     </article>;
   }
 
@@ -175,7 +179,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   return <section className="unassigned-tray">
     <div className="table-tools">
       <div><h2>Estudios sin paciente</h2><p>Llegaron del equipo sin paciente porque se capturaron a mano. Únelos al expediente correcto para que aparezcan en su historial y se puedan enviar.</p></div>
-      <button className="secondary-action" disabled={!!busy} onClick={() => void load()}>Actualizar</button>
+      <button className="secondary-action" disabled={!!busy} onClick={() => { setError(undefined); if (suggestionsError) setSuggestionsTry((n) => n + 1); void load(); }}>Actualizar</button>
     </div>
     {undoable && <div className="inline-notice success unassigned-undo" role="status">
       <span>{undoable.message}</span>
@@ -205,15 +209,8 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
                 <small>{selected.modalities.join(', ') || 'Sin modalidad'} · {selected.description || 'Sin descripción'} · {when(selected)}{selected.source_patient_identifier ? ` · ID ${selected.source_patient_identifier}` : ''}</small>
               </div>
 
-              {pending && <div className="join-confirm" role="dialog" aria-label="Confirmar unión">
-                <strong>¿Unir este estudio a {pending.patient.full_name}?</strong>
-                <p>{ageFrom(pending.patient.birth_date)} años · {sexLabel(pending.patient.sex)} · nac. {shortDate(pending.patient.birth_date)} · ID {pending.patient.mrn}{pending.patient.phone ? ` · Tel. ${pending.patient.phone}` : ''}</p>
-                <p>{pending.orderId ? `También se une a su orden ${pending.patient.open_orders.find((o) => o.id === pending.orderId)?.accession_number ?? ''}.` : 'Solo a su expediente, sin orden.'} Revisa que sea la misma persona: el estudio aparecerá en su portal.</p>
-                <div className="dialog-actions"><button className="secondary-action" onClick={() => setPending(undefined)}>Cancelar</button><button className="primary-action" disabled={!!busy} onClick={() => void join(pending.patient, pending.orderId)}>Sí, unir</button></div>
-              </div>}
-
               <h3>¿De quién es?</h3>
-              {suggestionsError ? <div className="inline-notice error">{suggestionsError}</div> :
+              {suggestionsError ? <div className="inline-notice error unassigned-undo"><span>{suggestionsError}</span><button className="secondary-action" onClick={() => setSuggestionsTry((n) => n + 1)}>Reintentar</button></div> :
                 suggestions === undefined ? <div className="dialog-state">Buscando pacientes parecidos…</div> :
                   !suggestions.length ? <div className="dialog-state">No encontramos a nadie parecido. Búscalo abajo por nombre, PatientID o teléfono.</div> :
                     <div className="suggestion-list">{suggestions.map((item) => renderCard(item, false))}</div>}
@@ -236,4 +233,18 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
       </div>)}
     </section>}
   </section>;
+}
+
+function ConfirmJoin({ patient, order, busy, onCancel, onConfirm }: { patient: PatientSuggestion; order?: { accession_number: string }; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    confirmRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    confirmRef.current?.focus();
+  }, []);
+  return <div className="join-confirm" role="dialog" aria-label="Confirmar unión" onKeyDown={(event) => { if (event.key === 'Escape') onCancel(); }}>
+    <strong>¿Unir este estudio a {patient.full_name}?</strong>
+    <p>{ageFrom(patient.birth_date)} años · {sexLabel(patient.sex)} · nac. {shortDate(patient.birth_date)} · ID {patient.mrn}{patient.phone ? ` · Tel. ${patient.phone}` : ''}</p>
+    <p>{order ? `También se une a su orden ${order.accession_number}.` : 'Solo a su expediente, sin orden.'} Revisa que sea la misma persona: el estudio aparecerá en su portal.</p>
+    <div className="dialog-actions"><button className="secondary-action" onClick={onCancel}>Cancelar</button><button ref={confirmRef} className="primary-action" disabled={busy} onClick={onConfirm}>Sí, unir</button></div>
+  </div>;
 }

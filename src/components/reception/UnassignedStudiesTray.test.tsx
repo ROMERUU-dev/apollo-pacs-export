@@ -145,4 +145,25 @@ describe('UnassignedStudiesTray', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/Otra persona/);
     expect(await screen.findByText('1 estudio por unir')).toBeTruthy();
   });
+
+  it('uses the order checked at the moment of confirming, not when the box opened', async () => {
+    api.suggestions.mockResolvedValue([{ ...javier, score: 40 }]);
+    render(<UnassignedStudiesTray />);
+    const card = (await screen.findByText('Coincidencia baja')).closest('article') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'Unir a este paciente' }));
+    expect(within(card).getByText(/orden AP261219000017/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole('radio', { name: /Solo a su expediente/ }));
+    expect(within(card).getByText(/Solo a su expediente, sin orden\. Revisa/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Sí, unir' }));
+    await waitFor(() => expect(api.assign).toHaveBeenCalledWith('s1', 'p1', null));
+  });
+
+  it('asks to confirm when another suggestion has the exact name', async () => {
+    api.suggestions.mockResolvedValue([javier, { ...javier, patient_id: 'p2', mrn: 'MOJ1', full_name: 'Javier Morales', score: 60, reasons: ['Nombre igual'], open_orders: [] }]);
+    render(<UnassignedStudiesTray />);
+    const card = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'Unir a este paciente' }));
+    expect(within(card).getByRole('dialog', { name: 'Confirmar unión' })).toBeTruthy();
+    expect(api.assign).not.toHaveBeenCalled();
+  });
 });
