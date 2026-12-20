@@ -1,3 +1,4 @@
+import { foldText } from '../domain/reception';
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { operationsApi, type WorklistItem } from '../api/operations';
@@ -17,12 +18,12 @@ export function TechnicalPage() {
   const [modality, setModality] = useState('all');
   const modalities = useMemo(() => ['all', ...Array.from(new Set(worklist.items.map((item) => item.procedure.modality)))], [worklist.items]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const words = foldText(query).split(/\s+/).filter(Boolean);
     return worklist.items.filter((item) => {
       if (modality !== 'all' && item.procedure.modality !== modality) return false;
-      if (!q) return true;
-      const haystack = `${item.patient.last_name} ${item.patient.first_name} ${item.patient.mrn} ${item.procedure.accession_number} ${item.procedure.description ?? ''}`.toLowerCase();
-      return haystack.includes(q);
+      if (!words.length) return true;
+      const haystack = foldText(`${item.patient.last_name} ${item.patient.first_name} ${item.patient.mrn} ${item.procedure.accession_number} ${item.procedure.description ?? ''}`);
+      return words.every((word) => haystack.includes(word));
     });
   }, [worklist.items, query, modality]);
   useEffect(() => {

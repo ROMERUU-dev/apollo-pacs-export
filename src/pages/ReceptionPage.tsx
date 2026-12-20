@@ -6,7 +6,7 @@ import { CashModule, OfferingComponentsDialog, OrderManagementDialog, QuotePatie
 import { OperationalWorklistTable } from '../components/worklist';
 import { useAutoDismissNotice } from '../hooks/useAutoDismissNotice';
 import { useOperationalWorklist } from '../hooks/useOperationalWorklist';
-import { catalogTotalMxn, orderStatusLabel, patientListName } from '../domain/reception';
+import { catalogTotalMxn, foldText, orderStatusLabel, patientListName } from '../domain/reception';
 import { DeviceSettingsPanel, DeviceStatusPanel, openCashDrawerFor, useDesktopPlatform, type CashDrawerEvent } from '../platform/desktop';
 
 type Tab = 'catalog' | 'worklist' | 'orders' | 'cash' | 'settings';
@@ -100,7 +100,7 @@ export function ReceptionPage() {
   const activeRate = rates.find((rate) => rate.is_active); const open = cash.find((item) => item.status === 'open');
   const cartItems = catalog.filter((item) => cart.includes(item.id));
   const cartTotal = catalogTotalMxn(cartItems, activeRate ? Number(activeRate.mxn_per_usd) : undefined);
-  const visibleCatalog = catalog.filter((item) => item.is_active && item.name.toLowerCase().includes(search.toLowerCase()) && (!modality || item.modality === modality));
+  const visibleCatalog = catalog.filter((item) => item.is_active && foldText(search).split(/\s+/).filter(Boolean).every((word) => foldText(`${item.name} ${item.code ?? ''}`).includes(word)) && (!modality || item.modality === modality));
   const modalities = [...new Set(catalog.map((item) => item.modality).filter(Boolean))] as string[];
 
   /** Patient just registered (or picked among possible duplicates) goes straight into the order form. */
