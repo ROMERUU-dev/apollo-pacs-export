@@ -35,3 +35,28 @@ export function moneyOrZero(value: FormDataEntryValue | null | undefined): strin
   const text = String(value ?? '').trim();
   return text === '' ? '0' : text;
 }
+
+/** Order states as Reception and the technician read them. */
+export const ORDER_STATUS_LABELS: Record<string, string> = {
+  registered: 'Registrado', scheduled: 'Programado', in_progress: 'En proceso', completed: 'Completado', cancelled: 'Cancelado',
+};
+export const orderStatusLabel = (status: string) => ORDER_STATUS_LABELS[status] ?? status;
+
+export const PRIORITY_LABELS: Record<string, string> = { routine: 'Normal', urgent: 'Urgente', stat: 'STAT' };
+export const priorityLabel = (priority?: string | null) => PRIORITY_LABELS[priority ?? 'routine'] ?? String(priority);
+
+/** Cash movement kinds as the cashier reads them. */
+export const CASH_MOVEMENT_LABELS: Record<string, string> = {
+  payment: 'Cobro', change: 'Cambio entregado', deposit: 'Entrada', withdrawal: 'Egreso', opening: 'Fondo inicial',
+};
+export const cashMovementLabel = (kind: string) => CASH_MOVEMENT_LABELS[kind] ?? kind;
+
+/** Lower-case without accents, so "lopez" finds "López". */
+export function foldText(value: unknown): string {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/** "López Núñez, María Elena" -- enough to tell two patients with the same apellido apart. */
+export function patientListName(patient: { first_name: string; last_name: string; second_last_name?: string | null }): string {
+  return `${[patient.last_name, patient.second_last_name].filter(Boolean).join(' ')}, ${patient.first_name}`;
+}

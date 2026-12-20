@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MonitorSmartphone, Printer, Search } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
+import { foldText } from '../domain/reception';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
@@ -149,13 +150,13 @@ export function DoctorPage() {
   }
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return studies;
-    return studies.filter((s) =>
-      [s.patientName, s.description, s.accessionNumber, s.modality, s.medicalRecordNumber]
-        .filter(Boolean)
-        .some((f) => String(f).toLowerCase().includes(q))
-    );
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return studies;
+    // Every word must appear somewhere, without accents: "lopez torax" finds "LÓPEZ^MARÍA · TÓRAX PA".
+    return studies.filter((s) => {
+      const haystack = foldText([displayName(s.patientName), s.description, s.accessionNumber, s.modality, s.medicalRecordNumber].filter(Boolean).join(' '));
+      return words.every((word) => haystack.includes(word));
+    });
   }, [studies, query]);
 
   const now = Date.now();
