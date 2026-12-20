@@ -1,3 +1,4 @@
+import { foldText } from '../../domain/reception';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { operationsApi, type AddOnSource, type Order, type ProcedureDefinition } from '../../api/operations';
 
@@ -49,11 +50,12 @@ export function AddOnProcedureDialog({ encounterId, patientLabel, defaultSource,
 
   const modalities = useMemo(() => sortModalities([...new Set((definitions ?? []).map((definition) => definition.modality))]), [definitions]);
   const matches = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const words = foldText(search).split(/\s+/).filter(Boolean);
     return (definitions ?? []).filter((definition) => {
       if (modalityFilter !== 'all' && definition.modality !== modalityFilter) return false;
-      if (!term) return true;
-      return definition.name.toLowerCase().includes(term) || definition.modality.toLowerCase().includes(term);
+      if (!words.length) return true;
+      const haystack = foldText(`${definition.name} ${definition.modality}`);
+      return words.every((word) => haystack.includes(word));
     });
   }, [definitions, search, modalityFilter]);
 

@@ -40,3 +40,27 @@ describe('Caja guards', () => {
     expect(moneyOrZero(' 250.5 ')).toBe('250.5');
   });
 });
+
+import { cashMovementLabel, foldText, orderStatusLabel, patientListName } from './reception';
+
+describe('textos que lee la persona', () => {
+  it('busca sin acentos ni mayúsculas', () => {
+    expect(foldText('LÓPEZ Núñez')).toBe('lopez nunez');
+  });
+  it('distingue pacientes con el mismo apellido', () => {
+    expect(patientListName({ first_name: 'Ana', last_name: 'Aguilar', second_last_name: 'Morales' })).toBe('Aguilar Morales, Ana');
+    expect(patientListName({ first_name: 'Ana', last_name: 'Aguilar', second_last_name: null })).toBe('Aguilar, Ana');
+  });
+  it('traduce estados y movimientos', () => {
+    expect(orderStatusLabel('in_progress')).toBe('En proceso');
+    expect(cashMovementLabel('withdrawal')).toBe('Egreso');
+    expect(cashMovementLabel('otro')).toBe('otro');
+  });
+});
+
+describe('devoluciones en Caja', () => {
+  it('nombra la devolución en español', async () => {
+    const { cashMovementLabel } = await import('./reception');
+    expect(cashMovementLabel('refund')).toBe('Devolución');
+  });
+});

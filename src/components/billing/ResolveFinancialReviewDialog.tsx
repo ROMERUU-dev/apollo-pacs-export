@@ -1,3 +1,4 @@
+import { foldText } from '../../domain/reception';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { operationsApi, type CatalogItem, type Charge, type Order } from '../../api/operations';
 import { AdjustmentFields, adjustmentFormToRequest, emptyAdjustmentForm } from './AdjustmentFields';
@@ -21,9 +22,12 @@ export function ResolveFinancialReviewDialog({ order, onClose, onResolved }: {
   }, []);
 
   const matches = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return offerings ?? [];
-    return (offerings ?? []).filter((item) => item.name.toLowerCase().includes(term) || item.code.toLowerCase().includes(term));
+    const words = foldText(search).split(/\s+/).filter(Boolean);
+    if (!words.length) return offerings ?? [];
+    return (offerings ?? []).filter((item) => {
+      const haystack = foldText(`${item.name} ${item.code}`);
+      return words.every((word) => haystack.includes(word));
+    });
   }, [offerings, search]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

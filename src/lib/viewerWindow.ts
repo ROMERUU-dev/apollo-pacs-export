@@ -89,23 +89,78 @@ export async function resolveViewerPlacement(onChange?: () => void): Promise<Vie
   return target ? placementFor(target) : undefined;
 }
 
+const PLACEMENT_KEY = 'belstrel:visor-ventana';
+let current: Window | null = null;
+let tracker: ReturnType<typeof setInterval> | undefined;
+
+/** Where the doctor last left the viewer window (they may have moved or resized it). */
+export function rememberedPlacement(): ViewerPlacement | undefined {
+  try {
+    const value = JSON.parse(localStorage.getItem(PLACEMENT_KEY) ?? 'null') as Partial<ViewerPlacement> | null;
+    if (!value) return undefined;
+    const { left, top, width, height } = value;
+    if (![left, top, width, height].every((n) => typeof n === 'number' && Number.isFinite(n))) return undefined;
+    if ((width as number) < 400 || (height as number) < 300) return undefined;
+    return { left: left as number, top: top as number, width: width as number, height: height as number };
+  } catch {
+    return undefined;
+  }
+}
+
+function track(win: Window) {
+  if (tracker) clearInterval(tracker);
+  tracker = setInterval(() => {
+    try {
+      if (win.closed) { clearInterval(tracker); tracker = undefined; if (current === win) current = null; return; }
+      const placement: ViewerPlacement = { left: win.screenX, top: win.screenY, width: win.outerWidth, height: win.outerHeight };
+      if (placement.width >= 400 && placement.height >= 300) localStorage.setItem(PLACEMENT_KEY, JSON.stringify(placement));
+    } catch {
+      /* ventana de otro origen o almacenamiento bloqueado: no se recuerda */
+    }
+  }, 1000);
+}
+
+/** Closes only the viewer window (never the study list). Returns whether there was one open. */
+export function closeViewerWindow(): boolean {
+  const win = current;
+  current = null;
+  if (!win || win.closed) return false;
+  try { win.close(); } catch { return false; }
+  return true;
+}
+
+export function viewerWindowIsOpen(): boolean {
+  return !!current && !current.closed;
+}
+
 /**
  * Abre (o reutiliza) la ventana del visor SIN navegarla todavía. Debe llamarse de forma síncrona
  * dentro del clic para que el bloqueador de ventanas emergentes la permita.
+ *
+ * Una ventana nueva aparece donde el médico dejó la anterior (posición y tamaño recordados); si
+ * nunca hubo una, en la otra pantalla. Una ventana que sigue abierta se reutiliza sin moverla.
  */
 export function openViewerWindow(placement?: ViewerPlacement): Window | null {
-  const win = placement
-    ? window.open('', VIEWER_WINDOW_NAME, windowFeatures(placement))
+  if (current && !current.closed) {
+    try { current.focus(); } catch { /* ignore */ }
+    return current;
+  }
+  const target = rememberedPlacement() ?? placement;
+  const win = target
+    ? window.open('', VIEWER_WINDOW_NAME, windowFeatures(target))
     : window.open('', VIEWER_WINDOW_NAME);
-  if (win && placement) {
-    // Si la ventana ya existía, window.open no la mueve: llevarla a la otra pantalla.
+  if (win && target) {
+    // Si la ventana ya existía (la lista se recargó), window.open no la mueve.
     try {
-      win.moveTo(placement.left, placement.top);
-      win.resizeTo(placement.width, placement.height);
+      win.moveTo(target.left, target.top);
+      win.resizeTo(target.width, target.height);
     } catch {
       /* el navegador puede negarlo; la ventana se queda donde está */
     }
   }
   try { win?.focus(); } catch { /* ignore */ }
+  current = win;
+  // Solo una ventana aparte tiene posición propia; una pestaña comparte la de la lista.
+  if (win && target) track(win);
   return win;
 }

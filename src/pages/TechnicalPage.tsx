@@ -1,9 +1,11 @@
+import { foldText } from '../domain/reception';
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { operationsApi, type WorklistItem } from '../api/operations';
 import { OperationalWorklistTable } from '../components/worklist';
 import { StudiesWorkspace } from '../components/studies';
 import { AddOnProcedureDialog } from '../components/addon';
+import { orderStatusLabel, priorityLabel } from '../domain/reception';
 import { useOperationalWorklist } from '../hooks/useOperationalWorklist';
 
 export function TechnicalPage() {
@@ -16,12 +18,12 @@ export function TechnicalPage() {
   const [modality, setModality] = useState('all');
   const modalities = useMemo(() => ['all', ...Array.from(new Set(worklist.items.map((item) => item.procedure.modality)))], [worklist.items]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const words = foldText(query).split(/\s+/).filter(Boolean);
     return worklist.items.filter((item) => {
       if (modality !== 'all' && item.procedure.modality !== modality) return false;
-      if (!q) return true;
-      const haystack = `${item.patient.last_name} ${item.patient.first_name} ${item.patient.mrn} ${item.procedure.accession_number} ${item.procedure.description ?? ''}`.toLowerCase();
-      return haystack.includes(q);
+      if (!words.length) return true;
+      const haystack = foldText(`${item.patient.last_name} ${item.patient.first_name} ${item.patient.mrn} ${item.procedure.accession_number} ${item.procedure.description ?? ''}`);
+      return words.every((word) => haystack.includes(word));
     });
   }, [worklist.items, query, modality]);
   useEffect(() => {
@@ -44,7 +46,7 @@ export function TechnicalPage() {
       </div>
       {worklist.error && <div className="inline-notice error">{worklist.error}</div>}<OperationalWorklistTable items={filtered} selectedId={selected?.order_id} onSelect={setSelected} />
       <div className="worklist-foot">Mostrando {filtered.length} de {worklist.items.length} estudios</div></div>
-      <aside className="tech-detail"><div className="panel-kicker">ESTUDIO SELECCIONADO</div>{selected ? <><div className="detail-status"><i className={`status-pill ${selected.procedure.status}`}>● {selected.procedure.status}</i><i className={`priority-pill ${selected.procedure.priority ?? 'routine'}`}>{selected.procedure.priority ?? 'routine'}</i></div><h2>{selected.patient.last_name}, {selected.patient.first_name}</h2><p className="mono">PatientID {selected.patient.mrn} · Accession {selected.procedure.accession_number}</p><h3>Datos del procedimiento</h3><dl className="detail-list"><div><dt>Estudio</dt><dd>{selected.procedure.description ?? 'Estudio de imagen'}</dd></div><div><dt>Modalidad</dt><dd>{selected.procedure.modality}</dd></div><div><dt>Hora</dt><dd>{selected.procedure.scheduled_at ? new Date(selected.procedure.scheduled_at).toLocaleString('es-MX') : 'Sin hora'}</dd></div></dl>{selected.procedure.status === 'scheduled' && <button className="primary-action" disabled={busy} onClick={() => void transition('in_progress')}>Iniciar estudio</button>}{selected.procedure.status === 'in_progress' && <button className="primary-action success-action" disabled={busy} onClick={() => void transition('completed')}>Marcar como completado</button>}{selected.procedure.status === 'completed' && <div className="completion-banner">✓ Procedimiento completado</div>}{mutationError && <div className="inline-notice error">{mutationError}</div>}{selected.encounter_id && <button className="secondary-action addon-action" onClick={() => setShowAddOn(true)}>＋ Agregar estudio</button>}<small>Este panel actualiza la misma orden visible en Recepción. No inicia adquisición DICOM.</small></> : <div className="empty-detail">Selecciona un estudio de la lista.</div>}</aside>
+      <aside className="tech-detail"><div className="panel-kicker">ESTUDIO SELECCIONADO</div>{selected ? <><div className="detail-status"><i className={`status-pill ${selected.procedure.status}`}>● {orderStatusLabel(selected.procedure.status)}</i><i className={`priority-pill ${selected.procedure.priority ?? 'routine'}`}>{priorityLabel(selected.procedure.priority)}</i></div><h2>{selected.patient.last_name}, {selected.patient.first_name}</h2><p className="mono">PatientID {selected.patient.mrn} · Accession {selected.procedure.accession_number}</p><h3>Datos del procedimiento</h3><dl className="detail-list"><div><dt>Estudio</dt><dd>{selected.procedure.description ?? 'Estudio de imagen'}</dd></div><div><dt>Modalidad</dt><dd>{selected.procedure.modality}</dd></div><div><dt>Hora</dt><dd>{selected.procedure.scheduled_at ? new Date(selected.procedure.scheduled_at).toLocaleString('es-MX') : 'Sin hora'}</dd></div></dl>{selected.procedure.status === 'scheduled' && <button className="primary-action" disabled={busy} onClick={() => void transition('in_progress')}>Iniciar estudio</button>}{selected.procedure.status === 'in_progress' && <button className="primary-action success-action" disabled={busy} onClick={() => void transition('completed')}>Marcar como completado</button>}{selected.procedure.status === 'completed' && <div className="completion-banner">✓ Procedimiento completado</div>}{mutationError && <div className="inline-notice error">{mutationError}</div>}{selected.encounter_id && <button className="secondary-action addon-action" onClick={() => setShowAddOn(true)}>＋ Agregar estudio</button>}<small>Este panel actualiza la misma orden visible en Recepción. No inicia adquisición DICOM.</small></> : <div className="empty-detail">Selecciona un estudio de la lista.</div>}</aside>
     </section>
     <section className="archive-section"><div className="archive-heading"><div><div className="view-label">ARCHIVO DICOM</div><h2>Estudios recientes</h2></div><p>Consulta independiente de la worklist operativa.</p></div><StudiesWorkspace /></section>
     {showAddOn && selected?.encounter_id && <AddOnProcedureDialog
