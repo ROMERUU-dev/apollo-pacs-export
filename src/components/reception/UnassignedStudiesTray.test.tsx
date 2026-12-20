@@ -1,11 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ list: vi.fn(), recent: vi.fn(), suggestions: vi.fn(), assign: vi.fn(), undo: vi.fn() }));
-const ops = vi.hoisted(() => ({ patients: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), recent: vi.fn(), suggestions: vi.fn(), search: vi.fn(), assign: vi.fn(), undo: vi.fn() }));
 vi.mock('../../api/unassignedStudies', async (importOriginal) => ({ ...(await importOriginal<object>()), unassignedStudiesApi: api }));
-vi.mock('../../api/operations', () => ({ operationsApi: ops }));
 
+import { ApiError } from '../../api/client';
 import { UnassignedStudiesTray } from './UnassignedStudiesTray';
 
 const study = (id: string, name: string) => ({
@@ -21,7 +20,7 @@ const javier = {
 
 describe('UnassignedStudiesTray', () => {
   beforeEach(() => {
-    Object.values(api).forEach((fn) => fn.mockReset()); ops.patients.mockReset();
+    Object.values(api).forEach((fn) => fn.mockReset());
     api.list.mockResolvedValue({ items: [study('s1', 'MORALES^JAVIER'), study('s2', 'LOPEZ^ANA')], total: 2 });
     api.recent.mockResolvedValue([]);
     api.suggestions.mockResolvedValue([javier]);
@@ -46,7 +45,7 @@ describe('UnassignedStudiesTray', () => {
     const card = await screen.findByText('Javier Morales Astorga');
     api.list.mockResolvedValue({ items: [study('s2', 'LOPEZ^ANA')], total: 1 });
     fireEvent.click(within(card.closest('article') as HTMLElement).getByRole('button', { name: 'Unir a este paciente' }));
-    await screen.findByText('Estudio unido a Javier Morales Astorga (PatientID MAJ230563) y a su orden.');
+    await screen.findByText(/unido a Javier Morales Astorga y a su orden AP261219000017/);
     expect(api.assign).toHaveBeenCalledWith('s1', 'p1', 'o1');
     await waitFor(() => expect(api.suggestions).toHaveBeenLastCalledWith('s2'));
 
@@ -60,24 +59,33 @@ describe('UnassignedStudiesTray', () => {
   it('can join only to the record, without the order', async () => {
     render(<UnassignedStudiesTray />);
     const suggestion = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
-    fireEvent.click(within(suggestion).getByRole('radio', { name: /Solo al expediente/ }));
+    fireEvent.click(within(suggestion).getByRole('radio', { name: /Solo a su expediente/ }));
     fireEvent.click(within(suggestion).getByRole('button', { name: 'Unir a este paciente' }));
     await waitFor(() => expect(api.assign).toHaveBeenCalledWith('s1', 'p1', null));
   });
 
   it('searches any patient when no suggestion fits', async () => {
     api.suggestions.mockResolvedValue([]);
-    ops.patients.mockResolvedValue([{ id: 'p9', mrn: 'LOA900101', first_name: 'Ana', last_name: 'López', birth_date: '1990-01-01', sex: 'female' }]);
+    api.search.mockResolvedValue([{ patient_id: 'p9', mrn: 'LOA900101', full_name: 'Ana López', birth_date: '1990-01-01', sex: 'female', phone: '6381112233', score: 0, reasons: [],
+      open_orders: [{ id: 'o9', accession_number: 'AP9', modality: 'DX', description: 'Mano', scheduled_at: null, status: 'scheduled' }] }]);
     render(<UnassignedStudiesTray />);
     await screen.findByText(/No encontramos a nadie parecido/);
-    fireEvent.change(screen.getByPlaceholderText('Nombre, apellido o PatientID'), { target: { value: 'lopez' } });
-    const result = await screen.findByText('Ana López', {}, { timeout: 2000 });
-    fireEvent.click(result.closest('button') as HTMLElement);
-    await waitFor(() => expect(api.assign).toHaveBeenCalledWith('s1', 'p9', null));
+    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, PatientID o teléfono'), { target: { value: 'ana lopez' } });
+    expect(screen.getByText('Buscando…')).toBeTruthy();
+    const card = (await screen.findByText('Ana López', {}, { timeout: 2000 })).closest('article') as HTMLElement;
+    expect(api.search).toHaveBeenCalledWith('s1', 'ana lopez', expect.anything());
+    fireEvent.click(within(card).getByRole('button', { name: 'Unir a este paciente' }));
+    // Desde la búsqueda siempre se confirma viendo edad, sexo y teléfono.
+    const confirm = screen.getByRole('dialog', { name: 'Confirmar unión' });
+    expect(within(confirm).getByText(/Mujer/)).toBeTruthy();
+    expect(within(confirm).getByText(/orden AP9/)).toBeTruthy();
+    expect(api.assign).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Sí, unir' }));
+    await waitFor(() => expect(api.assign).toHaveBeenCalledWith('s1', 'p9', 'o9'));
   });
 
   it('shows the server message in Spanish when joining fails', async () => {
-    api.assign.mockRejectedValue(new Error('Este estudio ya está unido a Ana López. Si fue un error, usa Deshacer primero.'));
+    api.assign.mockRejectedValue(new ApiError('Este estudio ya está unido a Ana López. Si fue un error, usa Deshacer primero.', 409));
     render(<UnassignedStudiesTray />);
     const suggestion = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
     fireEvent.click(within(suggestion).getByRole('button', { name: 'Unir a este paciente' }));
@@ -87,7 +95,7 @@ describe('UnassignedStudiesTray', () => {
   it('lists recent joins with their own undo', async () => {
     api.recent.mockResolvedValue([{ event: { id: 'a1', action: 'assigned_to_patient', actor: 'recepcion1', created_at: '2026-12-19T17:00:00Z', patient_id: 'p1', order_id: null, reason: null }, study: study('s0', 'JAVIER M'), patient_name: 'Javier Morales Astorga', mrn: 'MAJ230563' }]);
     render(<UnassignedStudiesTray />);
-    const row = (await screen.findByText('Unidos recientemente')).parentElement as HTMLElement;
+    const row = (await screen.findByText('Unidos en las últimas 48 horas')).parentElement as HTMLElement;
     expect(within(row).getByText(/por recepcion1/)).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: 'Deshacer' }));
     await waitFor(() => expect(api.undo).toHaveBeenCalledWith('s0'));
@@ -96,6 +104,45 @@ describe('UnassignedStudiesTray', () => {
   it('says so when the tray is empty', async () => {
     api.list.mockResolvedValue({ items: [], total: 0 });
     render(<UnassignedStudiesTray />);
-    expect(await screen.findByText(/No hay estudios sin orden/)).toBeTruthy();
+    expect(await screen.findByText(/No hay estudios sin paciente/)).toBeTruthy();
+  });
+
+  it('asks to confirm when the match is not clearly the only one', async () => {
+    api.suggestions.mockResolvedValue([{ ...javier, score: 40, reasons: ['Tiene orden de DX ese día sin imágenes', 'Solo coincide la orden, no el nombre'] }]);
+    render(<UnassignedStudiesTray />);
+    const card = (await screen.findByText('Coincidencia baja')).closest('article') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'Unir a este paciente' }));
+    expect(api.assign).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('forgets the order picked for one study when moving to the next (no join to the wrong order)', async () => {
+    render(<UnassignedStudiesTray />);
+    let card = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
+    fireEvent.click(within(card).getByRole('radio', { name: /Solo a su expediente/ }));
+    fireEvent.click(screen.getByText('LOPEZ ANA').closest('button') as HTMLElement);
+    await waitFor(() => expect(api.suggestions).toHaveBeenLastCalledWith('s2'));
+    card = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
+    expect((within(card).getByRole('radio', { name: /AP261219000017/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('tells a load failure apart from an empty tray and lets you retry', async () => {
+    api.list.mockRejectedValueOnce(new ApiError('Internal Server Error', 500));
+    render(<UnassignedStudiesTray />);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/El servidor tuvo un problema al cargar la bandeja/);
+    expect(screen.queryByText(/No hay estudios sin paciente/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('2 estudios por unir')).toBeTruthy();
+  });
+
+  it('reloads the tray after a conflict so a study joined by someone else disappears', async () => {
+    api.assign.mockRejectedValue(new ApiError('Otra persona acaba de unir este estudio. Actualiza la bandeja.', 409));
+    render(<UnassignedStudiesTray />);
+    const card = (await screen.findByText('Javier Morales Astorga')).closest('article') as HTMLElement;
+    api.list.mockResolvedValue({ items: [study('s2', 'LOPEZ^ANA')], total: 1 });
+    fireEvent.click(within(card).getByRole('button', { name: 'Unir a este paciente' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Otra persona/);
+    expect(await screen.findByText('1 estudio por unir')).toBeTruthy();
   });
 });

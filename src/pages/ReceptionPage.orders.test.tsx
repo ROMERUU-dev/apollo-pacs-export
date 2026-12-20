@@ -161,10 +161,10 @@ describe('ReceptionPage unassigned studies tab', () => {
     api.rates.mockResolvedValue([]); api.quotes.mockResolvedValue([]);
   });
 
-  it('shows how many studies wait to be joined on the Sin orden tab', async () => {
+  it('shows how many studies wait to be joined on the Sin paciente tab', async () => {
     render(<ReceptionPage />);
     expect(await screen.findByLabelText('3 por unir')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Sin orden/ }));
-    expect(await screen.findByRole('heading', { name: 'Estudios sin orden' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Sin paciente/ }));
+    expect(await screen.findByRole('heading', { name: 'Estudios sin paciente' })).toBeTruthy();
   });
 });

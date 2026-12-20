@@ -24,11 +24,11 @@ export interface PatientSuggestion {
   score: number; reasons: string[]; open_orders: OpenOrderHint[];
 }
 
-export interface AssignmentResult { study_id: string; patient_id: string | null; order_id: string | null; patient_name: string | null; mrn: string | null; audit_id: string | null }
+export interface AssignmentResult { study_id: string; patient_id: string | null; order_id: string | null; patient_name: string | null; mrn: string | null; audit_id: string | null; note?: string | null }
 
 export interface AssignmentEvent { id: string; action: 'assigned_to_patient' | 'patient_assignment_undone'; actor: string; created_at: string; patient_id: string | null; order_id: string | null; reason: string | null }
 
-export interface RecentAssignment { event: AssignmentEvent; study: UnassignedStudy; patient_name: string | null; mrn: string | null }
+export interface RecentAssignment { event: AssignmentEvent; study: UnassignedStudy; patient_name: string | null; mrn: string | null; order?: OpenOrderHint | null }
 
 async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>[1]): Promise<T> {
   const value = await apiRequest<T>(path, init);
@@ -44,6 +44,8 @@ export const unassignedStudiesApi = {
     return { items, total: Number.isFinite(total) ? total : items.length };
   },
   recent: (limit = 10) => required<RecentAssignment[]>(`/unassigned-studies/recently-assigned?limit=${limit}`),
+  search: (studyId: string, query: string, signal?: AbortSignal) =>
+    required<PatientSuggestion[]>(`/unassigned-studies/${encodeURIComponent(studyId)}/patient-search?q=${encodeURIComponent(query)}`, { signal }),
   suggestions: (studyId: string) => required<PatientSuggestion[]>(`/unassigned-studies/${encodeURIComponent(studyId)}/suggestions`),
   assign: (studyId: string, patientId: string, orderId: string | null) =>
     required<AssignmentResult>(`/studies/${encodeURIComponent(studyId)}/patient-assignment`, { method: 'POST', json: { patient_id: patientId, order_id: orderId } }),
