@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { potentialDuplicateCandidates } from '../../api/client';
 import { operationsApi, type Patient } from '../../api/operations';
+import { PhoneField, composePhone, phoneProblem } from './PhoneField';
 
 type Mode = 'choice' | 'new' | 'existing';
 
@@ -51,11 +52,12 @@ export function QuotePatientDialog({ onClose, onSelect }: { onClose: () => void;
       first_name: String(data.first_name ?? '').trim().replace(/\s+/g, ' '),
       last_name: String(data.last_name ?? '').trim().replace(/\s+/g, ' '),
       second_last_name: String(data.second_last_name ?? '').trim().replace(/\s+/g, ' ') || null,
-      birth_date: data.birth_date, sex: data.sex, phone: String(data.phone ?? '').trim() || null,
+      birth_date: data.birth_date, sex: data.sex, phone: composePhone(data.phone_country, data.phone),
       email: String(data.email ?? '').trim() || null,
     };
     if (!value.first_name || !value.last_name || !value.birth_date) { setError('Completa nombre, apellido paterno y fecha de nacimiento.'); return; }
     if (new Date(String(value.birth_date)) > new Date()) { setError('La fecha de nacimiento no puede estar en el futuro.'); return; }
+    const phoneError = phoneProblem(data.phone_country, data.phone); if (phoneError) { setError(phoneError); return; }
     setBusy(true); setError('');
     try {
       const matches = await operationsApi.potentialDuplicates(value);
@@ -70,7 +72,7 @@ export function QuotePatientDialog({ onClose, onSelect }: { onClose: () => void;
       {error && <div className="inline-notice error">{error}</div>}
       {mode === 'choice' && <div className="patient-choice"><button onClick={() => setMode('new')}><b>＋ Nuevo paciente</b><span>Registrar datos y asignar PatientID automáticamente</span></button><button onClick={() => setMode('existing')}><b>⌕ Paciente existente</b><span>Buscar por nombre, PatientID, teléfono o correo</span></button></div>}
       {mode === 'existing' && <><button className="dialog-back" onClick={() => setMode('choice')}>← Volver</button><label className="search-box dialog-search"><span>⌕</span><input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre, apellidos, PatientID o teléfono" /></label>{busy && <p className="dialog-state">Buscando…</p>} {!busy && search.length >= 2 && !results.length && <p className="dialog-state">No se encontraron pacientes.</p>}<div className="patient-results">{results.map((patient) => <button key={patient.id} onClick={() => void choose(patient)}><span><b>{fullName(patient)}</b><small>PatientID {patient.mrn} · {patient.birth_date} · {age(patient.birth_date)} años</small></span><span>{maskedPhone(patient.phone)} ›</span></button>)}</div></>}
-      {mode === 'new' && !duplicates.length && <><button className="dialog-back" onClick={() => setMode('choice')}>← Volver</button><form className="patient-form" onSubmit={submitNew}><label>Nombre(s)<input autoFocus name="first_name" required /></label><div className="field-pair"><label>Apellido paterno<input name="last_name" required /></label><label>Apellido materno<input name="second_last_name" /></label></div><div className="field-pair"><label>Fecha de nacimiento<input name="birth_date" type="date" required /></label><label>Sexo biológico<select name="sex" required defaultValue=""><option value="" disabled>Selecciona</option><option value="female">Femenino</option><option value="male">Masculino</option></select></label></div><div className="field-pair"><label>Teléfono<input name="phone" inputMode="tel" maxLength={32} /></label><label>Correo electrónico<input name="email" type="email" maxLength={254} /></label></div><p className="form-note">El PatientID se asigna en el servidor. No depende de datos personales.</p><button className="primary-action" disabled={busy}>{busy ? 'Validando…' : 'Registrar y continuar'}</button></form></>}
+      {mode === 'new' && !duplicates.length && <><button className="dialog-back" onClick={() => setMode('choice')}>← Volver</button><form className="patient-form" onSubmit={submitNew}><label>Nombre(s)<input autoFocus name="first_name" required /></label><div className="field-pair"><label>Apellido paterno<input name="last_name" required /></label><label>Apellido materno<input name="second_last_name" /></label></div><div className="field-pair"><label>Fecha de nacimiento<input name="birth_date" type="date" required /></label><label>Sexo biológico<select name="sex" required defaultValue=""><option value="" disabled>Selecciona</option><option value="female">Femenino</option><option value="male">Masculino</option></select></label></div><label>Teléfono<PhoneField placeholder="Número" /></label><label>Correo electrónico<input name="email" type="email" maxLength={254} /></label><p className="form-note">El PatientID se asigna en el servidor. No depende de datos personales.</p><button className="primary-action" disabled={busy}>{busy ? 'Validando…' : 'Registrar y continuar'}</button></form></>}
       {!!duplicates.length && <div className="duplicate-warning"><h3>Encontramos pacientes que podrían corresponder a la misma persona.</h3><p>Revisa los datos antes de crear otro registro.</p><div className="patient-results">{duplicates.map((patient) => <button key={patient.id} onClick={() => void choose(patient)}><span><b>{fullName(patient)}</b><small>PatientID {patient.mrn} · {patient.birth_date}</small></span><span>Usar existente ›</span></button>)}</div><div className="dialog-actions"><button onClick={() => setDuplicates([])}>Revisar datos</button><button className="text-danger" disabled={busy} onClick={() => pending && void create(pending, true)}>Crear nuevo de todos modos</button></div></div>}
     </section>
   </div>;

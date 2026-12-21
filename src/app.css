@@ -281,3 +281,4 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 
 .refund-due { display: grid; gap: 4px; margin-top: 9px; padding: 12px; border: 1px solid rgba(210,105,74,.45); border-radius: 8px; background: rgba(210,105,74,.06); }.refund-due span { color: var(--muted); font-size: 10px; }.refund-due button { margin-top: 6px; }
 .refund-gap { height: 18px; }
+.phone-field { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 6px; min-width: 0; }.drawer-form .phone-field { grid-column: 1 / -1; }.phone-field select,.phone-field input { min-width: 0; }
