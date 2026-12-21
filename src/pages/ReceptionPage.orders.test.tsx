@@ -112,7 +112,7 @@ describe('ReceptionPage direct orders', () => {
     const form = screen.getByRole('button', { name: 'Guardar paciente' }).closest('form') as HTMLFormElement;
     fireEvent.change(form.querySelector('input[name="first_name"]') as HTMLInputElement, { target: { value: ' Juan  ' } });
     fireEvent.change(form.querySelector('input[name="last_name"]') as HTMLInputElement, { target: { value: 'Gómez' } });
-    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '1975-01-02' } });
+    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '02011975' } });
     fireEvent.change(form.querySelector('select[name="sex"]') as HTMLSelectElement, { target: { value: 'male' } });
     return form;
   }

@@ -345,3 +345,4 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .reception-study__actions button { white-space: nowrap; }
 .reception-studies__pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 12px; }
 @media (max-width: 900px) { .reception-study { grid-template-columns: auto minmax(0, 1fr); }.reception-study__report,.reception-study__actions { grid-column: 2; justify-self: start; } }
+.phone-field { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 6px; min-width: 0; }.drawer-form .phone-field { grid-column: 1 / -1; }.phone-field select,.phone-field input { min-width: 0; }
