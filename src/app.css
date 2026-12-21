@@ -317,3 +317,31 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .wrong-patient__warnings { display: grid; gap: 6px; margin: 0; padding: 10px 12px 10px 28px; border: 1px solid rgba(224,166,74,.4); border-radius: 9px; color: #e8d3ae; background: rgba(224,166,74,.07); font-size: 12px; }
 .wrong-patient .inline-notice ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
 .wrong-patient textarea { min-height: 64px; }
+
+/* Configuración → Instituciones */
+.institution-referrers { display: grid; gap: 4px; max-height: 220px; overflow: auto; padding: 8px 10px; border: 1px solid var(--line, #2a3442); border-radius: 10px; }
+.institution-invite-link { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .18); overflow-x: auto; }
+.institution-invite-link code { white-space: nowrap; font-size: 12.5px; }
+
+.refund-due { display: grid; gap: 4px; margin-top: 9px; padding: 12px; border: 1px solid rgba(210,105,74,.45); border-radius: 8px; background: rgba(210,105,74,.06); }.refund-due span { color: var(--muted); font-size: 10px; }.refund-due button { margin-top: 6px; }
+.refund-gap { height: 18px; }
+
+/* Recepción · Estudios: ver imágenes e imprimir reportes firmados */
+.reception-studies__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.reception-studies__mods { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid #2a3140; border-radius: 10px; background: var(--raised); }
+.reception-studies__mods button { padding: 6px 11px; border: 0; border-radius: 7px; color: var(--muted); background: none; font-size: 12px; font-weight: 600; }
+.reception-studies__mods button.active { color: #fff; background: var(--accent); }
+.reception-studies__list { display: grid; gap: 8px; }
+.reception-studies__empty { color: var(--muted); font-size: 13px; }
+.reception-study { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 1px solid #232834; border-radius: 12px; background: var(--card); }
+.reception-study__main { display: grid; gap: 3px; min-width: 0; }
+.reception-study__main > span { color: #c9ccd6; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reception-study__main small { color: var(--muted); font-size: 11.5px; }
+.reception-study__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reception-study__top strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reception-study__report { padding: 4px 10px; border-radius: 999px; color: var(--muted); background: #232733; font-size: 11px; white-space: nowrap; }
+.reception-study__report.is-signed { color: var(--success); background: rgba(62,207,142,.12); }
+.reception-study__actions { display: flex; gap: 8px; }
+.reception-study__actions button { white-space: nowrap; }
+.reception-studies__pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+@media (max-width: 900px) { .reception-study { grid-template-columns: auto minmax(0, 1fr); }.reception-study__report,.reception-study__actions { grid-column: 2; justify-self: start; } }
