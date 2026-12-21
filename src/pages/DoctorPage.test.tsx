@@ -51,7 +51,7 @@ describe('DoctorPage (lista de estudios)', () => {
     const card = await screen.findByText('Paciente, Prueba');
 
     fireEvent.click(card.closest('button')!);
-    expect(openSpy).toHaveBeenCalledWith('', 'belstrel-visor');
+    expect(openSpy).toHaveBeenCalledWith('', 'belstrel-visor-study-1');
     expect(mockedLaunchViewer).toHaveBeenCalledWith('study-1');
     await waitFor(() =>
       expect((fakeWin as { location: { href: string } }).location.href).toContain('apolloStudyId=study-1')
