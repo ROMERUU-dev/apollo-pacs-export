@@ -56,3 +56,21 @@ describe('phoneProblem', () => {
     expect(phoneProblem('OTRO', '+6141')).toMatch(/8 a 15/);
   });
 });
+
+describe('splitPhone', () => {
+  it('reads stored phones back into country and number for editing', async () => {
+    const { splitPhone } = await import('./PhoneField');
+    expect(splitPhone('6383809285')).toEqual({ country: 'MX', number: '6383809285' });
+    expect(splitPhone('+1 6025551234')).toEqual({ country: 'US', number: '6025551234' });
+    expect(splitPhone('+34 612345678')).toEqual({ country: 'ES', number: '612345678' });
+    expect(splitPhone('+526383809285')).toEqual({ country: 'MX', number: '6383809285' });
+    expect(splitPhone(null)).toEqual({ country: 'MX', number: '' });
+  });
+  it('round-trips with composePhone', async () => {
+    const { splitPhone } = await import('./PhoneField');
+    for (const stored of ['6383809285', '+1 6025551234', '+44 7911123456']) {
+      const { country, number } = splitPhone(stored);
+      expect(composePhone(country, number)).toBe(stored);
+    }
+  });
+});

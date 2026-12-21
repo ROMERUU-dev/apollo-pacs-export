@@ -5,6 +5,7 @@ import {
   type ReportState, type StudySummary,
 } from '../../api/studies';
 import { PdfPrintError, printApiPdf } from '../../lib/printPdf';
+import { StudyDeliveryDialog } from '../studies/StudyDeliveryDialog';
 import { StudyThumb } from '../studies/StudyThumb';
 
 /**
@@ -35,6 +36,11 @@ function when(value?: string): string {
   return date.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+/** Sin paciente ligado (patient_id vacío) no hay a quién mandarle el enlace. */
+function hasPatient(study: StudySummary): boolean {
+  return study.patientId !== 'unreconciled' && study.patientId !== study.medicalRecordNumber;
+}
+
 export function ReceptionStudies() {
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
@@ -47,6 +53,7 @@ export function ReceptionStudies() {
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string }>();
   const [busy, setBusy] = useState<string>();
+  const [delivering, setDelivering] = useState<StudySummary>();
   const request = useRef(0);
 
   const load = useCallback(async () => {
@@ -117,7 +124,7 @@ export function ReceptionStudies() {
   return (
     <section className="table-screen reception-studies">
       <div className="table-tools">
-        <div><h2>Estudios</h2><p>Ver imágenes e imprimir reportes firmados. Las imágenes se imprimen desde el visor con Imprimir.</p></div>
+        <div><h2>Estudios</h2><p>Ver imágenes, imprimir reportes firmados y entregar resultados (WhatsApp del paciente o QR). Las imágenes se imprimen desde el visor con Imprimir.</p></div>
         <button className="secondary-action" onClick={() => void load()} disabled={loading}>Actualizar</button>
       </div>
       <form className="reception-studies__bar" onSubmit={submit}>
@@ -158,11 +165,15 @@ export function ReceptionStudies() {
                 <button type="button" className="primary-action" disabled={!signed || !!busy} title={signed ? 'Impresora de recepción' : 'El médico aún no firma el reporte'} onClick={() => void printReport(study)}>
                   {busy === `report:${study.id}` ? 'Abriendo…' : 'Imprimir reporte'}
                 </button>
+                <button type="button" className="secondary-action" disabled={!hasPatient(study)} title={hasPatient(study) ? 'WhatsApp del paciente, QR del estudio o reenviar desde recepción' : 'Primero une el estudio a un paciente'} onClick={() => setDelivering(study)}>
+                  Entregar
+                </button>
               </div>
             </article>
           );
         })}
       </div>
+      {delivering && <StudyDeliveryDialog studyId={delivering.id} patientName={delivering.patientName} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description} · ${when(delivering.performedAt)}`} onClose={() => setDelivering(undefined)} />}
       {totalPages > 1 && (
         <nav className="reception-studies__pages" aria-label="Páginas">
           <button type="button" className="secondary-action" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Anterior</button>
