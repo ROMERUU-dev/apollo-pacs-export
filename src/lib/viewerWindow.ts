@@ -3,9 +3,9 @@
  *
  * El médico tiene la lista de estudios en una pantalla (la lateral) y lee en la otra (la del iMac).
  * Con la API Window Management de Chrome/Edge, el visor se abre como ventana aparte, ya del tamaño
- * de la otra pantalla, y siempre la MISMA ventana: abrir otro estudio la reutiliza en lugar de ir
- * sumando pestañas. Sin esa API (Safari, Firefox o permiso negado) se comporta como antes: una
- * pestaña con nombre fijo que también se reutiliza.
+ * de la otra pantalla. Cada estudio abierto tiene su propia ventana (pestañas en la app Mac de la
+ * estación): el técnico deja abiertos los que siguen y al firmar uno se cierra solo ese. Abrir un
+ * estudio que ya está abierto solo lo trae al frente.
  */
 
 export const VIEWER_WINDOW_NAME = 'belstrel-visor';
@@ -90,7 +90,6 @@ export async function resolveViewerPlacement(onChange?: () => void): Promise<Vie
 }
 
 const PLACEMENT_KEY = 'belstrel:visor-ventana';
-let current: Window | null = null;
 let tracker: ReturnType<typeof setInterval> | undefined;
 
 /** Where the doctor last left the viewer window (they may have moved or resized it). */
@@ -111,7 +110,7 @@ function track(win: Window) {
   if (tracker) clearInterval(tracker);
   tracker = setInterval(() => {
     try {
-      if (win.closed) { clearInterval(tracker); tracker = undefined; if (current === win) current = null; return; }
+      if (win.closed) { clearInterval(tracker); tracker = undefined; return; }
       const placement: ViewerPlacement = { left: win.screenX, top: win.screenY, width: win.outerWidth, height: win.outerHeight };
       if (placement.width >= 400 && placement.height >= 300) localStorage.setItem(PLACEMENT_KEY, JSON.stringify(placement));
     } catch {
@@ -120,37 +119,70 @@ function track(win: Window) {
   }, 1000);
 }
 
-/** Closes only the viewer window (never the study list). Returns whether there was one open. */
-export function closeViewerWindow(): boolean {
-  const win = current;
-  current = null;
-  if (!win || win.closed) return false;
+/**
+ * One viewer window per open study (in the Mac app of the reading station they become tabs of the
+ * same window). The technician leaves several studies open; signing one closes only its tab.
+ */
+const open = new Map<string, Window>();
+
+function windowName(key?: string): string {
+  return key ? `${VIEWER_WINDOW_NAME}-${key}` : VIEWER_WINDOW_NAME;
+}
+
+function liveWindow(key: string): Window | undefined {
+  const win = open.get(key);
+  if (win && !win.closed) return win;
+  open.delete(key);
+  return undefined;
+}
+
+/** Closes only that study's viewer (never the study list). Returns whether it was open. */
+export function closeViewerWindow(key = ''): boolean {
+  const win = liveWindow(key);
+  open.delete(key);
+  if (!win) return false;
   try { win.close(); } catch { return false; }
   return true;
 }
 
-export function viewerWindowIsOpen(): boolean {
-  return !!current && !current.closed;
+export function viewerWindowIsOpen(key = ''): boolean {
+  return !!liveWindow(key);
+}
+
+export interface OpenedViewer {
+  win: Window;
+  /** The study was already open: the caller must NOT navigate it again (keeps the report typed). */
+  reused: boolean;
+}
+
+/** Whether a window already shows this study (after a list reload the map is empty). */
+function showsStudy(win: Window, key: string): boolean {
+  try {
+    return new URL(win.location.href).searchParams.get('apolloStudyId') === key;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Abre (o reutiliza) la ventana del visor SIN navegarla todavía. Debe llamarse de forma síncrona
+ * Abre la ventana del visor de ESE estudio SIN navegarla todavía. Debe llamarse de forma síncrona
  * dentro del clic para que el bloqueador de ventanas emergentes la permita.
  *
- * Una ventana nueva aparece donde el médico dejó la anterior (posición y tamaño recordados); si
- * nunca hubo una, en la otra pantalla. Una ventana que sigue abierta se reutiliza sin moverla.
+ * Si el estudio ya está abierto, solo la trae al frente (reused). Un estudio nuevo abre otra
+ * ventana (pestaña en la app Mac), donde el médico dejó la última; si nunca hubo, en la otra pantalla.
  */
-export function openViewerWindow(placement?: ViewerPlacement): Window | null {
-  if (current && !current.closed) {
-    try { current.focus(); } catch { /* ignore */ }
-    return current;
+export function openStudyViewerWindow(key: string, placement?: ViewerPlacement): OpenedViewer | null {
+  const existing = liveWindow(key);
+  if (existing) {
+    try { existing.focus(); } catch { /* ignore */ }
+    return { win: existing, reused: true };
   }
   const target = rememberedPlacement() ?? placement;
-  const win = target
-    ? window.open('', VIEWER_WINDOW_NAME, windowFeatures(target))
-    : window.open('', VIEWER_WINDOW_NAME);
-  if (win && target) {
-    // Si la ventana ya existía (la lista se recargó), window.open no la mueve.
+  const name = windowName(key);
+  const win = target ? window.open('', name, windowFeatures(target)) : window.open('', name);
+  if (!win) return null;
+  const reused = showsStudy(win, key);
+  if (target && !reused) {
     try {
       win.moveTo(target.left, target.top);
       win.resizeTo(target.width, target.height);
@@ -158,9 +190,32 @@ export function openViewerWindow(placement?: ViewerPlacement): Window | null {
       /* el navegador puede negarlo; la ventana se queda donde está */
     }
   }
-  try { win?.focus(); } catch { /* ignore */ }
-  current = win;
+  try { win.focus(); } catch { /* ignore */ }
+  open.set(key, win);
   // Solo una ventana aparte tiene posición propia; una pestaña comparte la de la lista.
+  if (target) track(win);
+  return { win, reused };
+}
+
+/** Single-window form kept for older callers: one viewer reused for every study. */
+export function openViewerWindow(placement?: ViewerPlacement): Window | null {
+  const existing = liveWindow('');
+  if (existing) {
+    try { existing.focus(); } catch { /* ignore */ }
+    return existing;
+  }
+  const target = rememberedPlacement() ?? placement;
+  const win = target ? window.open('', VIEWER_WINDOW_NAME, windowFeatures(target)) : window.open('', VIEWER_WINDOW_NAME);
+  if (win && target) {
+    try {
+      win.moveTo(target.left, target.top);
+      win.resizeTo(target.width, target.height);
+    } catch {
+      /* ignore */
+    }
+  }
+  try { win?.focus(); } catch { /* ignore */ }
+  if (win) open.set('', win);
   if (win && target) track(win);
   return win;
 }
