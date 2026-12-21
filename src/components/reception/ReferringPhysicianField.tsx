@@ -1,7 +1,6 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { operationsApi, type ReferringPhysician } from '../../api/operations';
-
-const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+import { foldName, physicianProblem } from './referringPhysicianInput';
 
 interface Props {
   /** Selected physician id, or '' for none (particular / walk-in). */
@@ -10,64 +9,103 @@ interface Props {
   /** When set, also renders a hidden input so uncontrolled forms (FormData) carry the id. */
   name?: string;
   disabled?: boolean;
+  /** Name typed in another copy of this field that is not in the directory yet. */
+  initialText?: string;
+  /** Reports a typed name that was neither picked nor saved ('' when there is none). */
+  onUnresolvedChange?: (text: string) => void;
 }
+
+export const unresolvedPhysicianMessage = (text: string) =>
+  `«${text}» no está guardado. Elígelo de la lista, guárdalo como médico nuevo o borra el nombre.`;
 
 /**
  * "Médico que refiere": type to search the referring-physician directory; if the name is not
  * there, add it on the spot (name plus optional WhatsApp/email) and it is selected right away.
- * Empty means the patient came on their own.
+ * Empty means the patient came on their own. A name that is neither picked nor saved blocks the
+ * surrounding form, so the order never loses the physician silently.
  */
-export function ReferringPhysicianField({ value, onChange, name, disabled }: Props) {
+export function ReferringPhysicianField({ value, onChange, name, disabled, initialText = '', onUnresolvedChange }: Props) {
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [physicians, setPhysicians] = useState<ReferringPhysician[]>([]);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(value ? '' : initialText);
   const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
+  // Also reloads when the value is a physician this copy does not know: another copy just added it.
+  const known = !value || physicians.some((p) => p.id === value);
   useEffect(() => {
     let cancelled = false;
-    operationsApi.referringPhysicians().then((rows) => { if (!cancelled) setPhysicians(rows); }).catch(() => { if (!cancelled) setPhysicians([]); });
+    operationsApi.referringPhysicians().then((rows) => { if (!cancelled) setPhysicians(rows); }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, []);
+  }, [known]);
 
   // Keep the text in sync when the parent resets or preselects the value.
   const selected = useMemo(() => physicians.find((p) => p.id === value), [physicians, value]);
   useEffect(() => {
-    if (!value) { if (selected === undefined && text && physicians.some((p) => fold(p.full_name) === fold(text))) setText(''); return; }
-    if (selected && fold(selected.full_name) !== fold(text)) setText(selected.full_name);
+    if (!value) { if (text && physicians.some((p) => foldName(p.full_name) === foldName(text))) setText(''); return; }
+    if (selected && foldName(selected.full_name) !== foldName(text)) setText(selected.full_name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, selected]);
 
+  const typed = text.trim();
+  const unresolved = (adding && newName.trim()) || (value ? '' : typed);
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(unresolved ? unresolvedPhysicianMessage(unresolved) : '');
+    onUnresolvedChange?.(unresolved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unresolved]);
+
+  function pick(physician: ReferringPhysician) {
+    setText(physician.full_name); onChange(physician.id); closeNew();
+  }
+
   function onType(next: string) {
     setText(next); setError(undefined);
-    const match = physicians.find((p) => fold(p.full_name) === fold(next));
+    const match = physicians.find((p) => foldName(p.full_name) === foldName(next));
     onChange(match ? match.id : '');
-    if (match) setAdding(false);
+    if (match) closeNew();
+  }
+
+  function openNew() {
+    setNewName(value ? '' : typed); setError(undefined); setAdding(true);
+  }
+
+  function closeNew() {
+    setAdding(false); setNewName(''); setPhone(''); setEmail(''); setError(undefined);
   }
 
   async function save() {
-    const fullName = text.trim();
-    if (fullName.length < 3) { setError('Escribe el nombre completo del médico.'); return; }
+    if (saving) return;
+    const existing = physicians.find((p) => foldName(p.full_name) === foldName(newName));
+    if (existing) { pick(existing); return; }
+    const problem = physicianProblem({ full_name: newName, phone, email });
+    if (problem) { setError(problem); return; }
     setSaving(true); setError(undefined);
     try {
-      const created = await operationsApi.createReferringPhysician({ full_name: fullName, phone: phone.trim() || null, email: email.trim() || null });
+      const created = await operationsApi.createReferringPhysician({ full_name: newName.trim(), phone: phone.trim() || null, email: email.trim() || null });
       setPhysicians((current) => [...current, created].sort((a, b) => a.full_name.localeCompare(b.full_name, 'es')));
-      setText(created.full_name); onChange(created.id);
-      setAdding(false); setPhone(''); setEmail('');
+      pick(created);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo agregar el médico.');
     } finally { setSaving(false); }
   }
 
-  const unmatched = text.trim().length > 0 && !value;
+  // The field lives inside the patient and order forms: Enter here must save the physician, not submit them.
+  function onNewKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); void save(); }
+  }
+
   return (
     <div className="referring-field">
       <label>
         Médico que refiere
         <input
+          ref={inputRef}
           list={listId}
           value={text}
           disabled={disabled}
@@ -82,18 +120,19 @@ export function ReferringPhysicianField({ value, onChange, name, disabled }: Pro
       </datalist>
       {name && <input type="hidden" name={name} value={value} />}
       {selected && <small className="referring-field__ok">✓ {selected.phone ? `WhatsApp ${selected.phone}` : 'Sin WhatsApp'}{selected.email ? ` · ${selected.email}` : ''}</small>}
-      {unmatched && !adding && (
-        <button type="button" className="referring-field__add" disabled={disabled} onClick={() => setAdding(true)}>
-          ＋ Agregar «{text.trim()}» como médico nuevo
+      {!adding && (
+        <button type="button" className="referring-field__add" disabled={disabled} onClick={openNew}>
+          {typed && !value ? `＋ Agregar «${typed}» como médico nuevo` : '＋ Médico nuevo'}
         </button>
       )}
       {adding && (
-        <div className="referring-field__new">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="WhatsApp del médico (opcional)" aria-label="WhatsApp del médico" />
-          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Correo del médico (opcional)" aria-label="Correo del médico" />
+        <div className="referring-field__new" onKeyDown={onNewKeyDown}>
+          <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={160} placeholder="Nombre completo, ej. Dra. Ana Pérez" aria-label="Nombre del médico nuevo" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={32} placeholder="WhatsApp del médico (opcional)" aria-label="WhatsApp del médico" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" maxLength={254} placeholder="Correo del médico (opcional)" aria-label="Correo del médico" />
           <div className="referring-field__actions">
             <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar médico'}</button>
-            <button type="button" className="text-button" onClick={() => setAdding(false)}>Cancelar</button>
+            <button type="button" className="text-button" onClick={closeNew}>Cancelar</button>
           </div>
         </div>
       )}
