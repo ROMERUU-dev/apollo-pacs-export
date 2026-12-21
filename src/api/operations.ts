@@ -124,9 +124,10 @@ export interface CashAccess { unlocked: boolean; expires_at?: string; mode: 'oid
 export interface TicketSettings { id: string; commercial_name: string; legal_name?: string; tax_id?: string; address?: string; phone?: string; header_text?: string; footer_text?: string; final_message?: string; show_logo: boolean; show_folio: boolean; show_patient: boolean; show_studies: boolean; show_line_prices: boolean; show_subtotal: boolean; show_total: boolean; show_currency: boolean; show_exchange_rate: boolean; show_payment_method: boolean; paper_width: '58mm' | '80mm' | 'letter'; updated_by?: string; updated_at: string }
 export interface ReportVersion { id: string; version: number; status: string; content: string; content_html?: string; amendment_reason?: string; author: string; finalized_at?: string }
 export interface Report { study_id: string; versions: ReportVersion[]; latest?: ReportVersion; final?: ReportVersion }
-export interface Share { id: string; expires_at: string; revoked_at?: string; token?: string; redeem_url?: string }
+export interface Share { id: string; expires_at: string; revoked_at?: string; token?: string; redeem_url?: string; public_url?: string | null }
+export type SharePurpose = 'link' | 'qr' | 'reception_whatsapp';
 export type DeliveryChannel = 'email' | 'whatsapp';
-export interface DeliveryOptions { patient_id: string; email_masked?: string; phone_masked?: string; email_configured: boolean; whatsapp_configured: boolean; email_consented: boolean; whatsapp_consented: boolean; notice_version: string }
+export interface DeliveryOptions { patient_id: string; email_masked?: string; phone_masked?: string; email_configured: boolean; whatsapp_configured: boolean; email_consented: boolean; whatsapp_consented: boolean; notice_version: string; phone?: string | null; whatsapp_number?: string | null; auto_send_enabled?: boolean; public_base_url?: string | null }
 export interface StudyDelivery { id: string; study_id: string; share_id?: string; patient_id: string; channel: DeliveryChannel; provider: string; destination_masked: string; status: 'pending' | 'provider_accepted' | 'failed'; provider_message_id?: string; error_code?: string; requested_by: string; created_at: string; provider_accepted_at?: string }
 export interface WorklistItem {
   order_id: string;
@@ -146,6 +147,7 @@ export const operationsApi = {
   session: () => required<Session>('/session'),
   patients: (search?: string) => required<Patient[]>(`/patients?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`),
   patientById: (patientId: string) => required<Patient>(`/patients/${encodeURIComponent(patientId)}`),
+  updatePatientPhone: (patientId: string, phone: string | null) => required<Patient>(`/patients/${encodeURIComponent(patientId)}/phone`, { method: 'PATCH', json: { phone } }),
   createPatient: (value: object) => required<Patient>('/patients', { method: 'POST', json: value }),
   referringPhysicians: () => required<ReferringPhysician[]>('/referring-physicians'),
   createReferringPhysician: (value: { full_name: string; phone?: string | null; email?: string | null; specialty?: string | null }) =>
@@ -255,7 +257,7 @@ export const operationsApi = {
     method: 'POST', json: { content, content_html: contentHtml ?? null, status: final ? 'final' : 'draft', amendment_reason: amendmentReason || null },
   }),
   shares: (studyId: string) => required<Share[]>(`/studies/${studyId}/shares`),
-  createShare: (studyId: string) => required<Share>(`/studies/${studyId}/shares`, { method: 'POST' }),
+  createShare: (studyId: string, purpose: SharePurpose = 'link') => required<Share>(`/studies/${studyId}/shares?purpose=${purpose}`, { method: 'POST' }),
   revokeShare: (studyId: string, shareId: string) => apiRequest(`/studies/${studyId}/shares/${shareId}`, { method: 'DELETE' }),
   deliveryOptions: (studyId: string) => required<DeliveryOptions>(`/studies/${studyId}/delivery-options`),
   deliveries: (studyId: string) => required<StudyDelivery[]>(`/studies/${studyId}/deliveries`),

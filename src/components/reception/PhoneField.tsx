@@ -77,16 +77,34 @@ export function phoneProblem(countryCode: FormDataEntryValue | null | undefined,
   return digits.length >= 6 && digits.length <= 14 ? undefined : 'Revisa el teléfono: parece incompleto.';
 }
 
-interface PhoneFieldProps { countryName?: string; numberName?: string; placeholder?: string; label?: string }
+/**
+ * Lo contrario de composePhone: separa un teléfono guardado en país + número para editarlo.
+ * Sin "+" es de México (como siempre se guardó); "+1" se toma como Estados Unidos.
+ */
+export function splitPhone(stored: string | null | undefined): { country: string; number: string } {
+  const raw = String(stored ?? '').trim();
+  if (!raw.startsWith('+')) return { country: 'MX', number: raw };
+  const digits = raw.replace(/\D/g, '');
+  const spaced = raw.match(/^\+(\d{1,4})\s+(.+)$/);
+  const candidates = PHONE_COUNTRIES.filter((country) => spaced ? spaced[1] === country.dial : digits.startsWith(country.dial))
+    .sort((a, b) => b.dial.length - a.dial.length || (a.code === 'US' ? -1 : b.code === 'US' ? 1 : 0));
+  const country = candidates[0];
+  if (!country) return { country: OTHER_COUNTRY, number: raw };
+  if (country.code === 'MX') return { country: 'MX', number: digits.slice(country.dial.length) };
+  return { country: country.code, number: spaced ? spaced[2] : digits.slice(country.dial.length) };
+}
 
-export function PhoneField({ countryName = 'phone_country', numberName = 'phone', placeholder = 'Celular (WhatsApp)', label }: PhoneFieldProps) {
+interface PhoneFieldProps { countryName?: string; numberName?: string; placeholder?: string; label?: string; defaultPhone?: string | null }
+
+export function PhoneField({ countryName = 'phone_country', numberName = 'phone', placeholder = 'Celular (WhatsApp)', label, defaultPhone }: PhoneFieldProps) {
+  const initial = splitPhone(defaultPhone);
   return (
     <div className="phone-field" role="group" aria-label={label ?? 'Teléfono'}>
-      <select name={countryName} defaultValue="MX" aria-label="Clave de país">
+      <select name={countryName} defaultValue={initial.country} aria-label="Clave de país">
         {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} +{country.dial} {country.name}</option>)}
         <option value={OTHER_COUNTRY}>🌐 Otro país (escribir +clave)</option>
       </select>
-      <input name={numberName} inputMode="tel" maxLength={24} placeholder={placeholder} aria-label={label ?? 'Teléfono'} />
+      <input name={numberName} inputMode="tel" maxLength={24} placeholder={placeholder} aria-label={label ?? 'Teléfono'} defaultValue={initial.number} />
     </div>
   );
 }
