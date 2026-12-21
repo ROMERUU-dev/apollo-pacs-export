@@ -3,3 +3,8 @@ export { QuotePatientDialog } from './QuotePatientDialog';
 export { OrderManagementDialog } from './OrderManagementDialog';
 export { OfferingComponentsDialog } from './OfferingComponentsDialog';
 export { ReferringPhysicianField } from './ReferringPhysicianField';
+export { UnassignedStudiesTray } from './UnassignedStudiesTray';
+export { WrongPatientPanel } from './WrongPatientPanel';
+export { ReceptionStudies } from './ReceptionStudies';
+export { PhoneField, composePhone, phoneProblem, PHONE_COUNTRIES } from './PhoneField';
+export { BirthDateField, birthDateProblem, maskBirthDate, parseBirthDate } from './BirthDateField';

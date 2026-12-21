@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../api/operations', () => ({ operationsApi: api }));
 vi.mock('../api/studies', () => ({ getStudies: vi.fn().mockResolvedValue({ items: [] }) }));
+vi.mock('../api/unassignedStudies', () => ({ unassignedStudiesApi: { list: vi.fn().mockResolvedValue({ items: [], total: 3 }), recent: vi.fn().mockResolvedValue([]) }, typedName: (v: string) => v }));
 vi.mock('../hooks/useOperationalWorklist', () => ({ useOperationalWorklist: () => ({ refresh: vi.fn().mockResolvedValue(undefined), rows: [], loading: false }) }));
 vi.mock('../components/worklist', () => ({ OperationalWorklistTable: () => null }));
 vi.mock('../platform/desktop', () => ({
@@ -111,7 +112,7 @@ describe('ReceptionPage direct orders', () => {
     const form = screen.getByRole('button', { name: 'Guardar paciente' }).closest('form') as HTMLFormElement;
     fireEvent.change(form.querySelector('input[name="first_name"]') as HTMLInputElement, { target: { value: ' Juan  ' } });
     fireEvent.change(form.querySelector('input[name="last_name"]') as HTMLInputElement, { target: { value: 'Gómez' } });
-    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '1975-01-02' } });
+    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '02011975' } });
     fireEvent.change(form.querySelector('select[name="sex"]') as HTMLSelectElement, { target: { value: 'male' } });
     return form;
   }
@@ -150,5 +151,20 @@ describe('ReceptionPage direct orders', () => {
     await screen.findByText('Paciente registrado. Ya está elegido en la orden.');
     expect(api.createPatient).toHaveBeenLastCalledWith(expect.objectContaining({ allow_potential_duplicate: true }));
     expect((document.querySelector('select[name="patient_id"]') as HTMLSelectElement).value).toBe('p8');
+  });
+});
+
+describe('ReceptionPage unassigned studies tab', () => {
+  beforeEach(() => {
+    Object.values(api).forEach((fn) => fn.mockReset());
+    api.patients.mockResolvedValue([]); api.orders.mockResolvedValue([]); api.catalog.mockResolvedValue([]);
+    api.rates.mockResolvedValue([]); api.quotes.mockResolvedValue([]);
+  });
+
+  it('shows how many studies wait to be joined on the Sin paciente tab', async () => {
+    render(<ReceptionPage />);
+    expect(await screen.findByLabelText('3 por unir')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Sin paciente/ }));
+    expect(await screen.findByRole('heading', { name: 'Estudios sin paciente' })).toBeTruthy();
   });
 });

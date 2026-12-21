@@ -281,3 +281,68 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 
 .refund-due { display: grid; gap: 4px; margin-top: 9px; padding: 12px; border: 1px solid rgba(210,105,74,.45); border-radius: 8px; background: rgba(210,105,74,.06); }.refund-due span { color: var(--muted); font-size: 10px; }.refund-due button { margin-top: 6px; }
 .refund-gap { height: 18px; }
+/* Bandeja "Sin orden": estudios capturados a mano en el equipo */
+.tab-badge { display: inline-grid; min-width: 17px; height: 17px; margin-left: 6px; padding: 0 5px; place-items: center; border-radius: 999px; color: #fff; background: var(--accent); font-size: 10px; font-weight: 800; }
+.unassigned-tray { padding-bottom: 18px; }
+.unassigned-undo { display: flex; align-items: center; gap: 12px; }.unassigned-undo span { flex: 1; }
+.unassigned-layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); min-height: 460px; border-top: 1px solid #1e222b; }
+.unassigned-list { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; overflow: auto; border-right: 1px solid #1e222b; }
+.unassigned-count { padding: 0 4px 4px; color: var(--muted); font-size: 11px; }
+.unassigned-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 12px; border-color: #232834; color: #e9ebf1; background: var(--card); text-align: left; font-weight: 400; }
+.unassigned-card.selected { border-color: rgba(210,105,74,.55); background: rgba(210,105,74,.08); }
+.unassigned-card__top { display: flex; align-items: center; gap: 6px; width: 100%; }.unassigned-card__top small { margin-left: auto; }
+.unassigned-card strong { font-size: 14px; }.unassigned-card small { color: var(--muted); font-size: 11px; }
+.unassigned-detail { display: grid; align-content: start; gap: 14px; padding: 16px 18px; }
+.unassigned-detail h3 { margin: 4px 0 0; font-size: 15px; }
+.unassigned-typed { display: grid; gap: 4px; padding: 12px 14px; border: 1px dashed #424158; border-radius: 10px; }.unassigned-typed strong { font-size: 18px; }.unassigned-typed small { color: var(--muted); }
+.suggestion-list { display: grid; gap: 10px; }
+.suggestion-card { display: grid; gap: 10px; padding: 14px; border: 1px solid #303042; border-radius: 12px; background: #191923; }
+.suggestion-card header { display: flex; justify-content: space-between; gap: 12px; }.suggestion-card header > span { display: grid; gap: 4px; }.suggestion-card header b { font-size: 15px; }.suggestion-card header small { color: #9998aa; }
+.suggestion-card .primary-action { justify-self: start; }
+.match-pill { align-self: start; padding: 4px 9px; border-radius: 999px; font-size: 10px; font-style: normal; white-space: nowrap; }
+.match-pill.high { color: var(--success); background: rgba(62,207,142,.12); }.match-pill.medium { color: var(--warning); background: rgba(224,166,74,.13); }.match-pill.low { color: #9998aa; background: #242433; }
+.suggestion-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }.suggestion-reasons li { padding: 3px 8px; border-radius: 6px; color: #c9c8d6; background: #23232f; font-size: 11px; }
+.suggestion-orders { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid #2c2c3c; border-radius: 9px; }.suggestion-orders legend { padding: 0 4px; color: #b9b8c8; font-size: 11px; }.suggestion-orders label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.unassigned-search > label { display: grid; gap: 7px; color: #b9b8c8; font-size: 12px; }
+.unassigned-recent { margin: 16px 18px 0; }.unassigned-recent h3 { margin: 0 0 8px; font-size: 14px; }
+.unassigned-recent__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #1d222a; font-size: 12px; }.unassigned-recent__row small { display: block; margin-top: 3px; color: var(--muted); }
+@media (max-width: 800px) { .unassigned-layout { grid-template-columns: 1fr; }.unassigned-list { border-right: 0; border-bottom: 1px solid #1e222b; } }
+.suggestion-orders input[type="radio"] { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
+.suggestion-orders label > span small { color: var(--muted); }
+.join-confirm { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid rgba(210,105,74,.55); border-radius: 12px; background: rgba(210,105,74,.08); }
+.join-confirm p { margin: 0; color: #c9c8d6; font-size: 12px; }
+/* «Imágenes de otra persona» en Gestión de orden */
+.wrong-patient { display: grid; gap: 12px; padding-top: 6px; }
+.wrong-patient .form-note { margin: 0; }
+.wrong-patient__warnings { display: grid; gap: 6px; margin: 0; padding: 10px 12px 10px 28px; border: 1px solid rgba(224,166,74,.4); border-radius: 9px; color: #e8d3ae; background: rgba(224,166,74,.07); font-size: 12px; }
+.wrong-patient .inline-notice ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.wrong-patient textarea { min-height: 64px; }
+
+/* Configuración → Instituciones */
+.institution-referrers { display: grid; gap: 4px; max-height: 220px; overflow: auto; padding: 8px 10px; border: 1px solid var(--line, #2a3442); border-radius: 10px; }
+.institution-invite-link { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .18); overflow-x: auto; }
+.institution-invite-link code { white-space: nowrap; font-size: 12.5px; }
+
+.refund-due { display: grid; gap: 4px; margin-top: 9px; padding: 12px; border: 1px solid rgba(210,105,74,.45); border-radius: 8px; background: rgba(210,105,74,.06); }.refund-due span { color: var(--muted); font-size: 10px; }.refund-due button { margin-top: 6px; }
+.refund-gap { height: 18px; }
+
+/* Recepción · Estudios: ver imágenes e imprimir reportes firmados */
+.reception-studies__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.reception-studies__mods { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid #2a3140; border-radius: 10px; background: var(--raised); }
+.reception-studies__mods button { padding: 6px 11px; border: 0; border-radius: 7px; color: var(--muted); background: none; font-size: 12px; font-weight: 600; }
+.reception-studies__mods button.active { color: #fff; background: var(--accent); }
+.reception-studies__list { display: grid; gap: 8px; }
+.reception-studies__empty { color: var(--muted); font-size: 13px; }
+.reception-study { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 1px solid #232834; border-radius: 12px; background: var(--card); }
+.reception-study__main { display: grid; gap: 3px; min-width: 0; }
+.reception-study__main > span { color: #c9ccd6; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reception-study__main small { color: var(--muted); font-size: 11.5px; }
+.reception-study__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reception-study__top strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reception-study__report { padding: 4px 10px; border-radius: 999px; color: var(--muted); background: #232733; font-size: 11px; white-space: nowrap; }
+.reception-study__report.is-signed { color: var(--success); background: rgba(62,207,142,.12); }
+.reception-study__actions { display: flex; gap: 8px; }
+.reception-study__actions button { white-space: nowrap; }
+.reception-studies__pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+@media (max-width: 900px) { .reception-study { grid-template-columns: auto minmax(0, 1fr); }.reception-study__report,.reception-study__actions { grid-column: 2; justify-self: start; } }
+.phone-field { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 6px; min-width: 0; }.drawer-form .phone-field { grid-column: 1 / -1; }.phone-field select,.phone-field input { min-width: 0; }
