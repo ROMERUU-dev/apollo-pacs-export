@@ -8,7 +8,7 @@ import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
 import {
   closeViewerWindow,
-  openViewerWindow,
+  openStudyViewerWindow,
   resolveViewerPlacement,
   screensApiAvailable,
   screensPermission,
@@ -141,19 +141,24 @@ export function DoctorPage() {
   // Abrir la ventana del visor de forma síncrona (para que el bloqueador la permita) y luego
   // apuntarla al visor con el id del estudio para el panel de reporte.
   // Al firmar el reporte se cierra solo la ventana del visor; la lista se queda abierta.
-  const signWatch = useRef(0);
-  useEffect(() => () => { signWatch.current += 1; }, []);
+  // One watch per open study: when its report gets signed, only that study's viewer closes.
+  const signWatches = useRef(new Map<string, number>());
+  const watchSeq = useRef(0);
+  useEffect(() => () => { signWatches.current.clear(); }, []);
   function closeViewerWhenSigned(studyId: string) {
-    const watch = ++signWatch.current;
+    const watch = ++watchSeq.current;
+    signWatches.current.set(studyId, watch);
     let before: string | undefined;
+    const alive = () => signWatches.current.get(studyId) === watch && viewerWindowIsOpen(studyId);
     const check = async () => {
-      if (watch !== signWatch.current || !viewerWindowIsOpen()) return;
+      if (!alive()) return;
       try {
         const mark = signatureMark(await operationsApi.report(studyId));
-        if (watch !== signWatch.current) return;
+        if (!alive()) return;
         if (before === undefined) before = mark;
         else if (mark && mark !== before) {
-          if (closeViewerWindow()) setNotice('Reporte firmado. Se cerró el visor; la lista sigue abierta.');
+          signWatches.current.delete(studyId);
+          if (closeViewerWindow(studyId)) setNotice('Reporte firmado. Se cerró ese estudio; los demás siguen abiertos.');
           void refresh();
           return;
         }
@@ -164,8 +169,14 @@ export function DoctorPage() {
   }
 
   function openViewer(study: StudySummary) {
-    const win = openViewerWindow(placement);
-    if (!win) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
+    const opened = openStudyViewerWindow(study.id, placement);
+    if (!opened) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
+    // Already open (left ready by the technician): just bring it forward, never reload it.
+    if (opened.reused) {
+      if (!signWatches.current.has(study.id)) closeViewerWhenSigned(study.id);
+      return;
+    }
+    const { win } = opened;
     launchStudyViewer(study.id)
       .then((value) => {
         const url = safeViewerUrl(value.viewerUrl);
@@ -174,7 +185,7 @@ export function DoctorPage() {
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
         closeViewerWhenSigned(study.id);
       })
-      .catch((e) => { setError((e as Error).message); });
+      .catch((e) => { closeViewerWindow(study.id); setError((e as Error).message); });
   }
   function openStudy(study: StudySummary) {
     setNotice(undefined);
