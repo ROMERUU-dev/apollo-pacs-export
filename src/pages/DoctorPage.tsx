@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MonitorSmartphone, Printer, Search } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
+import { foldText } from '../domain/reception';
+import { operationsApi } from '../api/operations';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
 import {
+  closeViewerWindow,
   openViewerWindow,
   resolveViewerPlacement,
   screensApiAvailable,
   screensPermission,
+  viewerWindowIsOpen,
   type ViewerPlacement,
 } from '../lib/viewerWindow';
 
@@ -16,6 +20,13 @@ import {
 export const LIST_POLL_MS = 5_000;
 /** Cuánto tiempo un estudio recién llegado lleva la marca "Nuevo". */
 const FRESH_MS = 15 * 60_000;
+/** Cada cuánto se revisa si el reporte del estudio abierto ya se firmó. */
+export const SIGN_POLL_MS = 3_000;
+
+/** Identifica la firma vigente de un reporte: cambia al firmar o volver a firmar. */
+export function signatureMark(report: { final?: { version: number; finalized_at?: string | null } | null }): string {
+  return report.final ? `${report.final.version}:${report.final.finalized_at ?? ''}` : '';
+}
 /** Modalidades que se imprimen en placa (DRYPIX). El ultrasonido se imprime en papel desde el visor. */
 const FILM_MODALITIES = new Set(['DX', 'CR', 'DR', 'MG', 'PX', 'IO']);
 
@@ -129,6 +140,29 @@ export function DoctorPage() {
 
   // Abrir la ventana del visor de forma síncrona (para que el bloqueador la permita) y luego
   // apuntarla al visor con el id del estudio para el panel de reporte.
+  // Al firmar el reporte se cierra solo la ventana del visor; la lista se queda abierta.
+  const signWatch = useRef(0);
+  useEffect(() => () => { signWatch.current += 1; }, []);
+  function closeViewerWhenSigned(studyId: string) {
+    const watch = ++signWatch.current;
+    let before: string | undefined;
+    const check = async () => {
+      if (watch !== signWatch.current || !viewerWindowIsOpen()) return;
+      try {
+        const mark = signatureMark(await operationsApi.report(studyId));
+        if (watch !== signWatch.current) return;
+        if (before === undefined) before = mark;
+        else if (mark && mark !== before) {
+          if (closeViewerWindow()) setNotice('Reporte firmado. Se cerró el visor; la lista sigue abierta.');
+          void refresh();
+          return;
+        }
+      } catch { /* sin red un momento: se vuelve a intentar */ }
+      setTimeout(() => void check(), SIGN_POLL_MS);
+    };
+    void check();
+  }
+
   function openViewer(study: StudySummary) {
     const win = openViewerWindow(placement);
     if (!win) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
@@ -138,6 +172,7 @@ export function DoctorPage() {
         if (!url) throw new Error('Belstrel PACS devolvió una URL de visor no segura.');
         const sep = url.includes('?') ? '&' : '?';
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
+        closeViewerWhenSigned(study.id);
       })
       .catch((e) => { setError((e as Error).message); });
   }
@@ -149,13 +184,13 @@ export function DoctorPage() {
   }
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return studies;
-    return studies.filter((s) =>
-      [s.patientName, s.description, s.accessionNumber, s.modality, s.medicalRecordNumber]
-        .filter(Boolean)
-        .some((f) => String(f).toLowerCase().includes(q))
-    );
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return studies;
+    // Every word must appear somewhere, without accents: "lopez torax" finds "LÓPEZ^MARÍA · TÓRAX PA".
+    return studies.filter((s) => {
+      const haystack = foldText([displayName(s.patientName), s.description, s.accessionNumber, s.modality, s.medicalRecordNumber].filter(Boolean).join(' '));
+      return words.every((word) => haystack.includes(word));
+    });
   }, [studies, query]);
 
   const now = Date.now();

@@ -113,6 +113,8 @@ export interface Quote {
   payable_mxn?: string | null;
   /** Lines whose studies were all cancelled in Recepción: shown crossed out, not charged. */
   cancelled_line_ids?: string[];
+  /** Money already collected that Caja owes back because a paid study was cancelled. */
+  refund_due_mxn?: string;
 }
 export interface CashSession { id: string; status: string; opened_by: string; opened_at: string; opening_mxn: string; opening_usd: string; physical_mxn: string; physical_usd: string; expected_mxn?: string; expected_usd?: string; counted_mxn?: string; counted_usd?: string; difference_mxn?: string }
 export interface PaymentComponent { method: 'cash' | 'card'; currency: Currency; amount: string; amount_mxn: string; mxn_per_usd?: string }
@@ -230,6 +232,8 @@ export const operationsApi = {
   cashSessions: () => required<CashSession[]>('/cash/sessions'),
   cashMovements: (cashSessionId?: string) => required<CashMovement[]>(`/cash/movements${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
   payments: (cashSessionId?: string) => required<Payment[]>(`/cash/payments${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
+  refundQuote: (cashSessionId: string, quoteId: string) =>
+    required<CashMovement>('/cash/refunds', { method: 'POST', json: { cash_session_id: cashSessionId, quote_id: quoteId } }),
   createCashMovement: (cashSessionId: string, kind: 'deposit' | 'withdrawal', currency: Currency, amount: string) =>
     required<CashMovement>('/cash/movements', { method: 'POST', json: { cash_session_id: cashSessionId, kind, currency, amount } }),
   openCash: (mxn: string, usd: string) => required<CashSession>('/cash/sessions', {
