@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MonitorSmartphone, Printer, Search } from 'lucide-react';
+import { MonitorSmartphone, Printer, Search, Send } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
 import { foldText } from '../domain/reception';
 import { operationsApi } from '../api/operations';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
+import { StudyDeliveryDialog } from '../components/studies/StudyDeliveryDialog';
+import { studyHasPatient } from '../domain/resultsDelivery';
 import {
   closeViewerWindow,
   openViewerWindow,
@@ -59,6 +61,7 @@ export function DoctorPage() {
   const [notice, setNotice] = useState<string>();
   const [printer, setPrinter] = useState<FilmPrinterStatus>();
   const [printing, setPrinting] = useState<StudySummary>();
+  const [delivering, setDelivering] = useState<StudySummary>();
   const [fresh, setFresh] = useState<Record<string, number>>({});
   const [growing, setGrowing] = useState<Record<string, boolean>>({});
   const [placement, setPlacement] = useState<ViewerPlacement>();
@@ -223,7 +226,8 @@ export function DoctorPage() {
         {filtered.map((study) => {
           const isFresh = fresh[study.id] !== undefined && now - fresh[study.id] < FRESH_MS;
           const film = canPrintFilm(study);
-          return <li key={study.id} className={`${film ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
+          const deliver = studyHasPatient(study);
+          return <li key={study.id} className={`${film || deliver ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
             <button type="button" className="studylist__card" onClick={() => openStudy(study)} title="Abrir en el visor">
               <StudyThumb studyUid={study.studyInstanceUid} instanceCount={study.instanceCount} />
               <i className="modality-chip">{study.modality}</i>
@@ -244,6 +248,11 @@ export function DoctorPage() {
                 <Printer size={15} aria-hidden="true" /><span>Placa</span>
               </button>
             )}
+            {deliver && (
+              <button type="button" className="studylist__print" onClick={() => setDelivering(study)} title="WhatsApp del paciente, QR del estudio o enlace" aria-label={`Entregar ${study.description || 'estudio'} al paciente`}>
+                <Send size={15} aria-hidden="true" /><span>Entregar</span>
+              </button>
+            )}
           </li>;
         })}
         {!filtered.length && (
@@ -253,6 +262,7 @@ export function DoctorPage() {
       {notice && <div className="inline-notice doctor-error">{notice}</div>}
       {error && <div className="inline-notice error doctor-error">{error}</div>}
     </section>
+    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${timeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
     {printing && <FilmPrintDialog study={printing} printer={printer} onClose={() => setPrinting(undefined)} />}
   </div>;
 }

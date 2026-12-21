@@ -6,6 +6,7 @@ import {
 } from '../../api/studies';
 import { PdfPrintError, printApiPdf } from '../../lib/printPdf';
 import { StudyDeliveryDialog } from '../studies/StudyDeliveryDialog';
+import { studyHasPatient } from '../../domain/resultsDelivery';
 import { StudyThumb } from '../studies/StudyThumb';
 
 /**
@@ -37,9 +38,7 @@ function when(value?: string): string {
 }
 
 /** Sin paciente ligado (patient_id vacío) no hay a quién mandarle el enlace. */
-function hasPatient(study: StudySummary): boolean {
-  return study.patientId !== 'unreconciled' && study.patientId !== study.medicalRecordNumber;
-}
+const hasPatient = (study: StudySummary) => studyHasPatient(study);
 
 export function ReceptionStudies() {
   const [draft, setDraft] = useState('');
