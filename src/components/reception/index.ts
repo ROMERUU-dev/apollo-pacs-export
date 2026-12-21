@@ -4,3 +4,4 @@ export { OrderManagementDialog } from './OrderManagementDialog';
 export { OfferingComponentsDialog } from './OfferingComponentsDialog';
 export { ReferringPhysicianField } from './ReferringPhysicianField';
 export { UnassignedStudiesTray } from './UnassignedStudiesTray';
+export { WrongPatientPanel } from './WrongPatientPanel';

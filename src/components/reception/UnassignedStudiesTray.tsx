@@ -144,8 +144,14 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
   async function undo(studyId: string) {
     setBusy('undo'); setError(undefined); setUndoable(undefined);
     try {
-      const result = await unassignedStudiesApi.undo(studyId);
-      setUndoable({ studyId: '', message: `Listo, se deshizo. El estudio regresó a la bandeja.${result.note ? ` ${result.note}` : ''}` });
+      const move = recent.find((item) => item.study.id === studyId && item.event.action === 'patient_reassigned');
+      if (move) {
+        const result = await unassignedStudiesApi.undoReassign(studyId);
+        setUndoable({ studyId: '', message: `Listo, se deshizo el cambio. El estudio regresó a ${result.patient_name ?? 'su paciente anterior'}.${result.notes.length ? ` ${result.notes.join(' ')}` : ''}` });
+      } else {
+        const result = await unassignedStudiesApi.undo(studyId);
+        setUndoable({ studyId: '', message: `Listo, se deshizo. El estudio regresó a la bandeja.${result.note ? ` ${result.note}` : ''}` });
+      }
       await load(studyId);
       await onChanged?.();
     } catch (e) {
@@ -226,9 +232,9 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
           </div>}
 
     {recentToShow.length > 0 && <section className="unassigned-recent">
-      <h3>Unidos en las últimas 48 horas</h3>
+      <h3>Unidos y corregidos en las últimas 48 horas</h3>
       {recentToShow.map((item) => <div className="unassigned-recent__row" key={item.event.id}>
-        <span><b>{typedName(item.study.source_patient_name)}</b> → {item.patient_name} <small>ID {item.mrn} · {item.study.modalities.join(', ')}{item.order ? ` · orden ${item.order.accession_number}` : ' · sin orden'} · por {item.event.actor} · {new Date(item.event.created_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</small></span>
+        <span>{item.event.action === 'patient_reassigned' && <i className="modality-chip">Cambio de paciente</i>} <b>{typedName(item.study.source_patient_name)}</b> → {item.patient_name} <small>ID {item.mrn} · {item.study.modalities.join(', ')}{item.order ? ` · orden ${item.order.accession_number}` : ' · sin orden'} · por {item.event.actor} · {new Date(item.event.created_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</small></span>
         <button className="secondary-action" disabled={!!busy} onClick={() => void undo(item.study.id)}>Deshacer</button>
       </div>)}
     </section>}

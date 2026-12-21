@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ list: vi.fn(), recent: vi.fn(), suggestions: vi.fn(), search: vi.fn(), assign: vi.fn(), undo: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), recent: vi.fn(), suggestions: vi.fn(), search: vi.fn(), assign: vi.fn(), undo: vi.fn(), undoReassign: vi.fn() }));
 vi.mock('../../api/unassignedStudies', async (importOriginal) => ({ ...(await importOriginal<object>()), unassignedStudiesApi: api }));
 
 import { ApiError } from '../../api/client';
@@ -95,10 +95,22 @@ describe('UnassignedStudiesTray', () => {
   it('lists recent joins with their own undo', async () => {
     api.recent.mockResolvedValue([{ event: { id: 'a1', action: 'assigned_to_patient', actor: 'recepcion1', created_at: '2026-12-19T17:00:00Z', patient_id: 'p1', order_id: null, reason: null }, study: study('s0', 'JAVIER M'), patient_name: 'Javier Morales Astorga', mrn: 'MAJ230563' }]);
     render(<UnassignedStudiesTray />);
-    const row = (await screen.findByText('Unidos en las últimas 48 horas')).parentElement as HTMLElement;
+    const row = (await screen.findByText('Unidos y corregidos en las últimas 48 horas')).parentElement as HTMLElement;
     expect(within(row).getByText(/por recepcion1/)).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: 'Deshacer' }));
     await waitFor(() => expect(api.undo).toHaveBeenCalledWith('s0'));
+  });
+
+  it('undoes a patient change from the recent list with its own endpoint', async () => {
+    api.recent.mockResolvedValue([{ event: { id: 'a9', action: 'patient_reassigned', actor: 'recepcion2', created_at: '2026-12-21T17:00:00Z', patient_id: 'p2', order_id: null, reason: 'entró otra' }, study: study('s9', 'RIVERA^MARIA'), patient_name: 'Juana Pérez', mrn: 'MRN-JUANA' }]);
+    api.undoReassign.mockResolvedValue({ study_id: 's9', patient_id: 'p1', order_id: 'o1', patient_name: 'María Rivera', mrn: 'MRN-MARIA', audit_id: 'a10', previous_patient_name: 'Juana Pérez', source_order_reopened: false, target_order_closed: false, revoked_share_count: 0, notes: [] });
+    render(<UnassignedStudiesTray />);
+    const row = (await screen.findByText('Unidos y corregidos en las últimas 48 horas')).parentElement as HTMLElement;
+    expect(within(row).getByText('Cambio de paciente')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Deshacer' }));
+    await waitFor(() => expect(api.undoReassign).toHaveBeenCalledWith('s9'));
+    expect(api.undo).not.toHaveBeenCalled();
+    expect(await screen.findByText(/regresó a María Rivera/)).toBeTruthy();
   });
 
   it('says so when the tray is empty', async () => {

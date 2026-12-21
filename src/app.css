@@ -311,3 +311,9 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .suggestion-orders label > span small { color: var(--muted); }
 .join-confirm { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid rgba(210,105,74,.55); border-radius: 12px; background: rgba(210,105,74,.08); }
 .join-confirm p { margin: 0; color: #c9c8d6; font-size: 12px; }
+/* «Imágenes de otra persona» en Gestión de orden */
+.wrong-patient { display: grid; gap: 12px; padding-top: 6px; }
+.wrong-patient .form-note { margin: 0; }
+.wrong-patient__warnings { display: grid; gap: 6px; margin: 0; padding: 10px 12px 10px 28px; border: 1px solid rgba(224,166,74,.4); border-radius: 9px; color: #e8d3ae; background: rgba(224,166,74,.07); font-size: 12px; }
+.wrong-patient .inline-notice ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.wrong-patient textarea { min-height: 64px; }
