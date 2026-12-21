@@ -353,3 +353,7 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .delivery-api { margin-top: 4px; }.delivery-api > summary { cursor: pointer; padding: 8px 0; color: #aaa9ba; font-size: 12px; }
 @media print { body.print-qr * { visibility: hidden !important; } body.print-qr .qr-sheet, body.print-qr .qr-sheet * { visibility: visible !important; } body.print-qr .qr-sheet { position: fixed; inset: 0; margin: 0; border: 0; background: #fff; color: #000; align-content: start; padding-top: 1in; } body.print-qr .qr-sheet .qr-code { width: 3in; height: 3in; } body.print-qr .qr-sheet p { color: #000; font-size: 12pt; } body.print-qr .qr-actions, body.print-qr .qr-sheet .share-link { display: none; } body.print-qr .qr-sheet-print-title { display: grid; gap: 4px; color: #000; font-size: 14pt; } }
 .delivery-actions > button { min-height: 42px; padding: 9px 12px; font-size: 13px; }.qr-actions > button { padding: 7px 12px; font-size: 12px; }
+
+.whatsapp-confirm { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border: 1px solid rgba(37, 211, 102, .35); border-radius: 12px; background: rgba(37, 211, 102, .06); }
+.whatsapp-confirm small, .whatsapp-confirm-save { color: #9897aa; font-size: 12px; }
+.whatsapp-confirm-save { display: flex; align-items: center; gap: 6px; }

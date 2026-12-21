@@ -26,6 +26,20 @@ export function receptionWhatsAppUrl(whatsappNumber: string, text: string): stri
   return `https://wa.me/${whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 }
 
+/**
+ * Número para wa.me a partir de lo que guarda PhoneField: México sin clave (10 dígitos → 52…),
+ * extranjeros con "+clave". Vacío si no parece un celular.
+ */
+export function whatsappDigits(stored: string | null | undefined): string {
+  const raw = String(stored ?? '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? digits : '';
+  if (digits.length === 10) return `52${digits}`;
+  if (digits.length === 13 && digits.startsWith('521')) return `52${digits.slice(3)}`;
+  if (digits.length === 12 && digits.startsWith('52')) return digits;
+  return '';
+}
+
 export const AUTO_SENDER = 'report-signed';
 
 export function deliveryOrigin(requestedBy: string): string {
