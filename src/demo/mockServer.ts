@@ -137,6 +137,7 @@ function route(path: string, method: string, body: unknown): { data: unknown; he
   if (path === '/catalog-items') return { data: method === 'POST' ? CATALOG[0] : CATALOG };
   if (path === '/exchange-rates') return { data: method === 'POST' ? RATES[0] : RATES };
   if (path === '/referring-physicians') return { data: method === 'POST' ? { id: 'demo-ref-new', full_name: 'Médico nuevo', kind: 'physician', is_active: true } : [{ id: 'demo-ref-1', full_name: 'Dr. Héctor Efrén Báez', kind: 'physician', phone: '6383835012', is_active: true }, { id: 'demo-ref-2', full_name: 'Dra. Ana Lucía Santana', kind: 'physician', email: 'ana@example.com', is_active: true }] };
+  if (/^\/referring-physicians\/[^/]+$/.test(path)) return { data: { id: path.split('/')[2], full_name: 'Dr. Héctor Efrén Báez', kind: 'physician', phone: '6383835012', is_active: true } };
   if (path === '/quotes') return { data: method === 'POST' ? QUOTES[0] : QUOTES };
   if (path === '/cash/access') return { data: CASH_ACCESS };
   if (path === '/cash/sessions') return { data: method === 'POST' ? CASH_SESSIONS[0] : CASH_SESSIONS };
@@ -187,7 +188,7 @@ export function installDemoServer(): void {
     const path = url.slice(marker + API.length).split('?')[0];
     let body: unknown;
     try { body = init?.body ? JSON.parse(init.body as string) : undefined; } catch { body = undefined; }
-    const result = route(path, method, body);
+    const result = url.includes('/referring-physicians?is_active=false') ? { data: [] } : route(path, method, body);
     const payload = result?.data;
     return new Response(payload === undefined ? '' : JSON.stringify(payload), {
       status: result?.status ?? 200,

@@ -68,6 +68,42 @@ describe('ReceptionPage direct orders', () => {
     expect(api.scheduleQuote).toHaveBeenCalledWith('q1', expect.objectContaining({ referring_physician_id: 'm2' }));
   });
 
+  it('does not create the order while a typed physician is neither picked nor saved', async () => {
+    const form = await openOrderForm();
+    const field = within(form).getByLabelText('Médico que refiere') as HTMLInputElement;
+    fireEvent.change(form.querySelector('input[name="scheduled_at"]') as HTMLInputElement, { target: { value: '2026-12-19T10:30' } });
+    fireEvent.change(field, { target: { value: 'Dr. Desconocido' } });
+    expect(field.validationMessage).toContain('Dr. Desconocido');
+    fireEvent.click(within(form).getByRole('button', { name: 'Crear orden' }));
+    expect(api.createQuote).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: '' } });
+    expect(field.validationMessage).toBe('');
+  });
+
+  it('the physician captured with the patient data reaches the order', async () => {
+    api.createPatient.mockResolvedValue({ id: 'p9', mrn: 'RPP009', first_name: 'Juan', last_name: 'Gómez', birth_date: '1975-01-02', sex: 'male' });
+    const order = await openOrderForm();
+    const form = screen.getByRole('button', { name: 'Guardar paciente' }).closest('form') as HTMLFormElement;
+    fireEvent.change(form.querySelector('input[name="first_name"]') as HTMLInputElement, { target: { value: 'Juan' } });
+    fireEvent.change(form.querySelector('input[name="last_name"]') as HTMLInputElement, { target: { value: 'Gómez' } });
+    fireEvent.change(form.querySelector('input[name="birth_date"]') as HTMLInputElement, { target: { value: '02011975' } });
+    fireEvent.change(form.querySelector('select[name="sex"]') as HTMLSelectElement, { target: { value: 'male' } });
+    // Added on the spot from the patient form: the order form has to learn about it.
+    const added = { id: 'm2', full_name: 'Dra. Nueva Pérez', kind: 'physician', is_active: true };
+    api.createReferringPhysician.mockImplementation(async () => { api.referringPhysicians.mockResolvedValue([added]); return added; });
+    fireEvent.click(within(form).getByRole('button', { name: '＋ Médico nuevo' }));
+    const name = within(form).getByLabelText('Nombre del médico nuevo');
+    fireEvent.change(name, { target: { value: 'Dra. Nueva Pérez' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    await waitFor(() => expect((within(order).getByLabelText('Médico que refiere') as HTMLInputElement).value).toBe('Dra. Nueva Pérez'));
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar paciente' }));
+    await screen.findByText('Paciente registrado. Ya está elegido en la orden.');
+    fireEvent.change(order.querySelector('input[name="scheduled_at"]') as HTMLInputElement, { target: { value: '2026-12-19T10:30' } });
+    fireEvent.click(within(order).getByRole('button', { name: 'Crear orden' }));
+    await screen.findByText('Orden creada en Worklist. Ya se puede cobrar en Caja.');
+    expect(api.scheduleQuote).toHaveBeenCalledWith('q1', expect.objectContaining({ referring_physician_id: 'm2' }));
+  });
+
   it('creates a chargeable quote and schedules it on the worklist', async () => {
     const form = await openOrderForm();
     fireEvent.change(form.querySelector('input[name="scheduled_at"]') as HTMLInputElement, { target: { value: '2026-12-19T10:30' } });
