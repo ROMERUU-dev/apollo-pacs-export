@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { operationsApi, type CatalogItem, type CatalogItemDetail, type Payer, type PayerContract, type ProcedureDefinition, type ProcedureTariffMatrixRow } from '../api/operations';
-import { CatalogItemFormDialog, PayerContractFormDialog, PayerFormDialog, PayerTariffFormDialog, ProcedureDefinitionFormDialog } from '../components/catalog';
+import { CatalogItemFormDialog, InstitutionsSettings, PayerContractFormDialog, PayerFormDialog, PayerTariffFormDialog, ProcedureDefinitionFormDialog } from '../components/catalog';
 import { OfferingComponentsDialog } from '../components/reception';
 
-type Tab = 'offerings' | 'procedures' | 'composition' | 'prices' | 'payers';
+type Tab = 'offerings' | 'procedures' | 'composition' | 'prices' | 'payers' | 'institutions';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'offerings', label: 'Estudios / Offerings' },
@@ -11,6 +11,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'composition', label: 'Composición' },
   { id: 'prices', label: 'Precios' },
   { id: 'payers', label: 'Subrogados' },
+  { id: 'institutions', label: 'Instituciones' },
 ];
 
 const ELIGIBILITY_LABELS: Record<string, string> = { eligible: '✓ Elegible', ineligible: '✕ No elegible' };
@@ -243,6 +244,8 @@ export function CatalogSettingsPage() {
           {catalog?.map((item) => <PriceRow key={item.id} item={item} onSaved={afterSave} />)}
         </div>
       </div>}
+
+      {tab === 'institutions' && <InstitutionsSettings />}
 
       {tab === 'payers' && <div className="settings-tab-content">
         <nav className="dialog-tabs">
