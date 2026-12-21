@@ -6,6 +6,7 @@ import { CLINIC } from './brand';
 import { CatalogSettingsPage } from './pages/CatalogSettingsPage';
 import { DoctorPage } from './pages/DoctorPage';
 import { PortalPage } from './pages/PortalPage';
+import { InstitutionPortalPage } from './pages/InstitutionPortalPage';
 import { ReceivablesPage } from './pages/ReceivablesPage';
 import { ReceptionPage } from './pages/ReceptionPage';
 import { TechnicalPage } from './pages/TechnicalPage';
@@ -49,6 +50,8 @@ function PrivacyNotice() {
 function App() {
   return <Routes>
     <Route path="/portal" element={<PortalPage />} />
+    <Route path="/instituciones" element={<InstitutionPortalPage />} />
+    <Route path="/instituciones/activar" element={<InstitutionPortalPage />} />
     <Route path="/privacidad" element={<PrivacyNotice />} />
     <Route path="*" element={<SessionProvider><Layout><Routes>
       <Route path="/" element={<RoleHome />} />

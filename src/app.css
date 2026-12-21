@@ -311,3 +311,8 @@ small.brand-sub { margin: 2px 0 0; font-size: 10px; font-weight: 700; letter-spa
 .suggestion-orders label > span small { color: var(--muted); }
 .join-confirm { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid rgba(210,105,74,.55); border-radius: 12px; background: rgba(210,105,74,.08); }
 .join-confirm p { margin: 0; color: #c9c8d6; font-size: 12px; }
+
+/* Configuración → Instituciones */
+.institution-referrers { display: grid; gap: 4px; max-height: 220px; overflow: auto; padding: 8px 10px; border: 1px solid var(--line, #2a3442); border-radius: 10px; }
+.institution-invite-link { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .18); overflow-x: auto; }
+.institution-invite-link code { white-space: nowrap; font-size: 12.5px; }
