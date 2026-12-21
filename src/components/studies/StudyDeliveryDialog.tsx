@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { operationsApi, type DeliveryChannel, type DeliveryOptions, type StudyDelivery } from '../../api/operations';
 import { CLINIC } from '../../brand';
-import { deliveryOrigin, displayPhone, isForeignNumber, receptionWhatsAppUrl, resultsMessage, studyPublicLink } from '../../domain/resultsDelivery';
+import { deliveryOrigin, displayPhone, isForeignNumber, receptionWhatsAppUrl, resultsMessage, studyPublicLink, whatsappDigits } from '../../domain/resultsDelivery';
 import { PhoneField, composePhone, phoneProblem } from '../reception/PhoneField';
 import { QrCode, downloadQrPng } from './QrCode';
 
@@ -29,6 +29,8 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
   const [editingPhone, setEditingPhone] = useState(false);
   const [qrLink, setQrLink] = useState<CreatedLink>();
   const [whatsappFallback, setWhatsappFallback] = useState<{ url: string; text: string }>();
+  /** Mini ventana "¿A qué número?": se ve y se puede cambiar el número antes de abrir WhatsApp. */
+  const [confirmingNumber, setConfirmingNumber] = useState(true);
   const qrRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,17 +63,31 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     } finally { setBusy(false); }
   }
 
-  async function sendFromReception() {
-    if (!options?.whatsapp_number) return;
+  async function sendFromReception(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!options) return;
+    const data = new FormData(event.currentTarget);
+    const problem = phoneProblem(data.get('phone_country'), data.get('phone'));
+    if (problem) { setError(problem); return; }
+    const composed = composePhone(data.get('phone_country'), data.get('phone'));
+    const number = whatsappDigits(composed);
+    if (!number) { setError('Escribe un celular válido para WhatsApp.'); return; }
+    const saveToPatient = canEditPhone && data.get('save_phone') === 'on' && composed !== (options.phone ?? null);
     // Se abre la ventana antes de esperar a la API para que el navegador no la bloquee.
     const opened = window.open('', '_blank');
     setBusy(true); setError(''); setNotice(''); setWhatsappFallback(undefined);
     try {
+      if (saveToPatient) {
+        await operationsApi.updatePatientPhone(options.patient_id, composed);
+        setOptions(await operationsApi.deliveryOptions(studyId));
+      }
       const share = await operationsApi.createShare(studyId, 'reception_whatsapp');
-      const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(options.whatsapp_number));
-      const url = receptionWhatsAppUrl(options.whatsapp_number, text);
-      if (opened) { opened.opener = null; opened.location.href = url; setNotice('Se abrió WhatsApp con el mensaje listo. Revísalo y presiona Enviar.'); }
+      const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(number));
+      const url = receptionWhatsAppUrl(number, text);
+      if (opened) { opened.opener = null; opened.location.href = url; }
+      setNotice(`${opened ? 'Se abrió WhatsApp' : 'Mensaje listo'} para ${displayPhone(composed)}. Revísalo y presiona Enviar.${saveToPatient ? ' El número quedó guardado en el expediente.' : ''}`);
       setWhatsappFallback({ url, text });
+      setConfirmingNumber(false);
     } catch (requestError) {
       opened?.close();
       setError(errorText(requestError, 'No fue posible crear el enlace del estudio.'));
@@ -146,7 +162,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
             <div className="dialog-actions"><button type="button" onClick={() => setEditingPhone(false)}>Cancelar</button><button className="primary-action" disabled={busy}>Guardar teléfono</button></div>
           </form> : <div className="delivery-phone-row">
             <span><small>WhatsApp del paciente</small><b>{phoneShown || 'Sin teléfono capturado'}</b>{options.phone && !options.whatsapp_number && <small className="text-warning">Revisa el número: no parece un celular válido.</small>}</span>
-            {canEditPhone
+            {confirmingNumber ? null : canEditPhone
               ? <button type="button" className="secondary-action" onClick={() => setEditingPhone(true)}>{options.phone ? 'Cambiar' : 'Agregar'}</button>
               : !options.whatsapp_number && <small>Recepción puede capturarlo o corregirlo.</small>}
           </div>}
@@ -157,10 +173,20 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
           </p>
         </section>
 
+        {confirmingNumber && !editingPhone && <form className="whatsapp-confirm" aria-label="Número para WhatsApp" onSubmit={(event) => void sendFromReception(event)}>
+          <b>¿A qué número se manda?</b>
+          <PhoneField defaultPhone={options.phone} label="Número de WhatsApp" />
+          {canEditPhone
+            ? <label className="whatsapp-confirm-save"><input type="checkbox" name="save_phone" defaultChecked /> Si lo cambias, guardarlo también en el expediente del paciente</label>
+            : <small>Si lo cambias aquí, solo se usa para este envío; recepción corrige el expediente.</small>}
+          <div className="dialog-actions"><button type="button" onClick={() => setConfirmingNumber(false)}>Ahora no</button><button className="primary-action" disabled={busy}>Abrir WhatsApp</button></div>
+        </form>}
+
         <div className="delivery-actions">
-          <button type="button" className="primary-action" disabled={busy || !options.whatsapp_number} onClick={() => void sendFromReception()} title="Abre el WhatsApp de esta computadora con el mensaje y el enlace listos">{desk === 'doctor' ? 'Enviar por WhatsApp' : 'Reenviar por WhatsApp de recepción'}</button>
+          {!confirmingNumber && <button type="button" className="primary-action" disabled={busy} onClick={() => { setError(''); setConfirmingNumber(true); }} title="Revisa el número y abre el WhatsApp de esta computadora con el mensaje y el enlace listos">{desk === 'doctor' ? 'Enviar por WhatsApp' : 'Reenviar por WhatsApp de recepción'}</button>}
           <button type="button" className="secondary-action" disabled={busy} onClick={() => void showQr()}>QR del estudio</button>
         </div>
+
 
         {whatsappFallback && <div className="inline-notice info whatsapp-fallback">
           <span>Si WhatsApp no se abrió:</span>

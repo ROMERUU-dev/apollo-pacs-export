@@ -36,7 +36,7 @@ describe('StudyDeliveryDialog', () => {
     const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
     const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
-    fireEvent.click(await screen.findByText('Reenviar por WhatsApp de recepción'));
+    fireEvent.click(await screen.findByText('Abrir WhatsApp'));
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383809285?text='));
     expect(decodeURIComponent(popup.location.href)).toContain('https://portal.belstrel.com.mx/portal?token=abc');
     expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp');
@@ -46,10 +46,39 @@ describe('StudyDeliveryDialog', () => {
 
   it('from the doctor list: no phone editing, sends from this computer WhatsApp', async () => {
     render(<StudyDeliveryDialog desk="doctor" studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
-    expect(await screen.findByText('Enviar por WhatsApp')).toBeInTheDocument();
+    expect(await screen.findByText('¿A qué número se manda?')).toBeInTheDocument();
     expect(screen.queryByText('Cambiar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/guardarlo también en el expediente/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Ahora no'));
+    expect(screen.getByText('Enviar por WhatsApp')).toBeInTheDocument();
     expect(screen.queryByText('Reenviar por WhatsApp de recepción')).not.toBeInTheDocument();
     expect(screen.getByText('QR del estudio')).toBeInTheDocument();
+  });
+
+  it('lets you change the number before opening WhatsApp and saves it to the patient', async () => {
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    vi.mocked(operationsApi.updatePatientPhone).mockResolvedValue({} as never);
+    render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
+    const form = await screen.findByRole('form', { name: 'Número para WhatsApp' });
+    fireEvent.change(form.querySelector('input[name="phone"]')!, { target: { value: '6381112233' } });
+    fireEvent.click(screen.getByText('Abrir WhatsApp'));
+    await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526381112233?text='));
+    expect(operationsApi.updatePatientPhone).toHaveBeenCalledWith('p1', '6381112233');
+    open.mockRestore();
+  });
+
+  it('doctor: a changed number is used once and not saved', async () => {
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    vi.mocked(operationsApi.updatePatientPhone).mockClear();
+    render(<StudyDeliveryDialog desk="doctor" studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
+    const form = await screen.findByRole('form', { name: 'Número para WhatsApp' });
+    fireEvent.change(form.querySelector('input[name="phone"]')!, { target: { value: '6381112233' } });
+    fireEvent.click(screen.getByText('Abrir WhatsApp'));
+    await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526381112233?text='));
+    expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it('shows a QR of the individual study link', async () => {
@@ -63,7 +92,8 @@ describe('StudyDeliveryDialog', () => {
   it('saves a corrected US phone on the patient', async () => {
     vi.mocked(operationsApi.updatePatientPhone).mockResolvedValue({} as never);
     render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
-    fireEvent.click(await screen.findByText('Cambiar'));
+    fireEvent.click(await screen.findByText('Ahora no'));
+    fireEvent.click(screen.getByText('Cambiar'));
     fireEvent.change(screen.getByLabelText('Clave de país'), { target: { value: 'US' } });
     fireEvent.change(screen.getByLabelText('Teléfono del paciente', { selector: 'input' }), { target: { value: '602 555 1234' } });
     fireEvent.click(screen.getByText('Guardar teléfono'));

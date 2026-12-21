@@ -23,3 +23,11 @@ describe('resultsDelivery', () => {
     expect(displayPhone('+1 6025551234')).toBe('+1 6025551234');
   });
 });
+
+import { whatsappDigits } from './resultsDelivery';
+describe('whatsappDigits', () => {
+  it.each([
+    ['6383809285', '526383809285'], ['+1 6025551234', '16025551234'], ['5216383809285', '526383809285'],
+    ['526383809285', '526383809285'], ['12345', ''], ['', ''], [null, ''],
+  ])('%s → %s', (stored, expected) => { expect(whatsappDigits(stored)).toBe(expected); });
+});
