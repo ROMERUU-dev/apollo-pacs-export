@@ -39,3 +39,8 @@ export function displayPhone(phone: string | null | undefined): string {
   const digits = raw.replace(/\D/g, '');
   return digits.length === 10 ? `+52 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}` : raw;
 }
+
+/** Un estudio sin paciente ligado (suelto) no tiene teléfono ni a quién entregarse. */
+export function studyHasPatient(study: { patientId: string; medicalRecordNumber?: string | null }): boolean {
+  return study.patientId !== 'unreconciled' && study.patientId !== study.medicalRecordNumber;
+}

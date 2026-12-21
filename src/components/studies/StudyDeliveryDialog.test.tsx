@@ -44,6 +44,14 @@ describe('StudyDeliveryDialog', () => {
     open.mockRestore();
   });
 
+  it('from the doctor list: no phone editing, sends from this computer WhatsApp', async () => {
+    render(<StudyDeliveryDialog desk="doctor" studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
+    expect(await screen.findByText('Enviar por WhatsApp')).toBeInTheDocument();
+    expect(screen.queryByText('Cambiar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reenviar por WhatsApp de recepción')).not.toBeInTheDocument();
+    expect(screen.getByText('QR del estudio')).toBeInTheDocument();
+  });
+
   it('shows a QR of the individual study link', async () => {
     render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
     fireEvent.click(await screen.findByText('QR del estudio'));

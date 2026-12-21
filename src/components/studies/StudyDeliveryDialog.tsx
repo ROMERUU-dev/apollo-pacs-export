@@ -11,7 +11,14 @@ const errorText = (error: unknown, fallback: string) => error instanceof Error ?
 
 interface CreatedLink { url: string; expiresAt: string }
 
-export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose }: { studyId: string; studyLabel: string; patientName?: string; onClose: () => void }) {
+/**
+ * `doctor`: abierto desde la lista de estudios del médico. El médico no puede cambiar el teléfono
+ * (solo recepción), y el reenvío sale del WhatsApp de esa computadora, no del de recepción.
+ */
+export type DeliveryDesk = 'reception' | 'doctor';
+
+export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose, desk = 'reception' }: { studyId: string; studyLabel: string; patientName?: string; onClose: () => void; desk?: DeliveryDesk }) {
+  const canEditPhone = desk === 'reception';
   const [options, setOptions] = useState<DeliveryOptions>();
   const [history, setHistory] = useState<StudyDelivery[]>([]);
   const [channels, setChannels] = useState<DeliveryChannel[]>([]);
@@ -134,12 +141,14 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose 
       <header><div><span className="panel-kicker">ENTREGA DE RESULTADOS</span><h2 id="delivery-title">{patientName || 'Enviar estudio'}</h2><p>{studyLabel}</p></div><button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {busy && !options ? <div className="dialog-state">Consultando…</div> : options && <>
         <section className="delivery-phone" aria-label="Teléfono del paciente">
-          {editingPhone ? <form className="delivery-phone-form" onSubmit={savePhone}>
+          {editingPhone && canEditPhone ? <form className="delivery-phone-form" onSubmit={savePhone}>
             <PhoneField defaultPhone={options.phone} label="Teléfono del paciente" />
             <div className="dialog-actions"><button type="button" onClick={() => setEditingPhone(false)}>Cancelar</button><button className="primary-action" disabled={busy}>Guardar teléfono</button></div>
           </form> : <div className="delivery-phone-row">
             <span><small>WhatsApp del paciente</small><b>{phoneShown || 'Sin teléfono capturado'}</b>{options.phone && !options.whatsapp_number && <small className="text-warning">Revisa el número: no parece un celular válido.</small>}</span>
-            <button type="button" className="secondary-action" onClick={() => setEditingPhone(true)}>{options.phone ? 'Cambiar' : 'Agregar'}</button>
+            {canEditPhone
+              ? <button type="button" className="secondary-action" onClick={() => setEditingPhone(true)}>{options.phone ? 'Cambiar' : 'Agregar'}</button>
+              : !options.whatsapp_number && <small>Recepción puede capturarlo o corregirlo.</small>}
           </div>}
           <p className={options.auto_send_enabled ? 'auto-send on' : 'auto-send off'}>
             {options.auto_send_enabled
@@ -149,7 +158,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose 
         </section>
 
         <div className="delivery-actions">
-          <button type="button" className="primary-action" disabled={busy || !options.whatsapp_number} onClick={() => void sendFromReception()} title="Abre el WhatsApp de esta computadora con el mensaje y el enlace listos">Reenviar por WhatsApp de recepción</button>
+          <button type="button" className="primary-action" disabled={busy || !options.whatsapp_number} onClick={() => void sendFromReception()} title="Abre el WhatsApp de esta computadora con el mensaje y el enlace listos">{desk === 'doctor' ? 'Enviar por WhatsApp' : 'Reenviar por WhatsApp de recepción'}</button>
           <button type="button" className="secondary-action" disabled={busy} onClick={() => void showQr()}>QR del estudio</button>
         </div>
 

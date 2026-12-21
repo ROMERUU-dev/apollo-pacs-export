@@ -44,6 +44,14 @@ describe('DoctorPage (lista de estudios)', () => {
     expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
   });
 
+  it('offers Entregar only for studies linked to a patient', async () => {
+    mockedGetStudies.mockResolvedValue({ items: [STUDY, { ...OTHER, patientId: 'unreconciled' }], page: 1, pageSize: 200, total: 2, totalPages: 1 });
+    render(<DoctorPage />);
+    await screen.findByText('Paciente, Prueba');
+    expect(screen.getByLabelText('Entregar US mamario al paciente')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Entregar Tórax PA al paciente')).not.toBeInTheDocument();
+  });
+
   it('opens the apollo-full viewer in the shared viewer window (with apolloStudyId)', async () => {
     const fakeWin = { location: { href: '' }, close: vi.fn(), focus: vi.fn() } as unknown as Window;
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin);
