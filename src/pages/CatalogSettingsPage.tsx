@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { operationsApi, type CatalogItem, type CatalogItemDetail, type Payer, type PayerContract, type ProcedureDefinition, type ProcedureTariffMatrixRow } from '../api/operations';
+import { operationsApi, type CatalogItem, type OfferingComponent, type Payer, type PayerContract, type ProcedureDefinition, type ProcedureTariffMatrixRow } from '../api/operations';
 import { CatalogItemFormDialog, InstitutionsSettings, PayerContractFormDialog, PayerFormDialog, PayerTariffFormDialog, ProcedureDefinitionFormDialog } from '../components/catalog';
 import { OfferingComponentsDialog } from '../components/reception';
 
@@ -92,7 +92,7 @@ export function CatalogSettingsPage() {
   const [tab, setTab] = useState<Tab>('offerings');
   const [catalog, setCatalog] = useState<CatalogItem[]>();
   const [definitions, setDefinitions] = useState<ProcedureDefinition[]>();
-  const [details, setDetails] = useState<Record<string, CatalogItemDetail>>({});
+  const [components, setComponents] = useState<Record<string, OfferingComponent[]>>({});
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [catalogForm, setCatalogForm] = useState<CatalogItem | 'new'>();
@@ -120,8 +120,8 @@ export function CatalogSettingsPage() {
 
   useEffect(() => {
     if (!catalog) return;
-    Promise.all(catalog.map((item) => operationsApi.catalogDetail(item.id).then((detail) => [item.id, detail] as const)))
-      .then((pairs) => setDetails(Object.fromEntries(pairs)))
+    operationsApi.catalogComponents()
+      .then(setComponents)
       .catch(() => { /* component counts are a nice-to-have; the Offerings list still renders without them */ });
   }, [catalog]);
 
@@ -190,8 +190,7 @@ export function CatalogSettingsPage() {
         {catalog === undefined && <p className="dialog-state">Cargando…</p>}
         <div className="component-list">
           {catalog?.map((item) => {
-            const detail = details[item.id];
-            const componentCount = detail?.components.length ?? 0;
+            const componentCount = components[item.id]?.length ?? 0;
             return <div className="component-row offering-row" key={item.id}>
               <span className="modality-chip">{item.modality ?? (componentCount ? 'Compuesta' : '—')}</span>
               <span><b>{item.name}</b><small>{item.code} · {item.amount} {item.currency} · {componentCount ? `${componentCount} procedimientos` : 'un solo procedimiento'} · {item.is_active ? 'Activa' : 'Inactiva'}</small></span>
@@ -226,8 +225,7 @@ export function CatalogSettingsPage() {
         <p className="form-note">Selecciona una Offering para ver o editar sus componentes clínicos.</p>
         <div className="component-list">
           {catalog?.map((item) => {
-            const detail = details[item.id];
-            const componentCount = detail?.components.length ?? 0;
+            const componentCount = components[item.id]?.length ?? 0;
             return <div className="component-row" key={item.id}>
               <span className="modality-chip">{componentCount || '1'}</span>
               <span><b>{item.name}</b><small>{componentCount ? `${componentCount} procedimientos` : 'Offering simple, un solo procedimiento'}</small></span>
