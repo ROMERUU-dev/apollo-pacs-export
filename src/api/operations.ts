@@ -127,7 +127,7 @@ export interface TicketSettings { id: string; commercial_name: string; legal_nam
 export interface ReportVersion { id: string; version: number; status: string; content: string; content_html?: string; amendment_reason?: string; author: string; finalized_at?: string }
 export interface Report { study_id: string; versions: ReportVersion[]; latest?: ReportVersion; final?: ReportVersion }
 export interface Share { id: string; expires_at: string; revoked_at?: string; token?: string; redeem_url?: string; public_url?: string | null }
-export type SharePurpose = 'link' | 'qr' | 'reception_whatsapp';
+export type SharePurpose = 'link' | 'qr' | 'reception_whatsapp' | 'physician_whatsapp';
 export type DeliveryChannel = 'email' | 'whatsapp';
 export interface DeliveryOptions { patient_id: string; email_masked?: string; phone_masked?: string; email_configured: boolean; whatsapp_configured: boolean; email_consented: boolean; whatsapp_consented: boolean; notice_version: string; phone?: string | null; whatsapp_number?: string | null; auto_send_enabled?: boolean; public_base_url?: string | null; patient_given_name?: string | null }
 export interface StudyDelivery { id: string; study_id: string; share_id?: string; patient_id: string; channel: DeliveryChannel; provider: string; destination_masked: string; status: 'pending' | 'provider_accepted' | 'failed'; provider_message_id?: string; error_code?: string; requested_by: string; created_at: string; provider_accepted_at?: string }
