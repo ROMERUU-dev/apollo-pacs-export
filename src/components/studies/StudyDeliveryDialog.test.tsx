@@ -14,7 +14,7 @@ vi.mock('../../api/operations', () => ({
 const options = {
   patient_id: 'p1', phone: '6383809285', phone_masked: '•••• 9285', whatsapp_number: '526383809285',
   email_configured: false, whatsapp_configured: true, email_consented: false, whatsapp_consented: false,
-  notice_version: '2026-07', auto_send_enabled: true, public_base_url: 'https://portal.belstrel.com.mx',
+  notice_version: '2026-07', auto_send_enabled: true, public_base_url: 'https://portal.belstrel.com.mx', patient_given_name: 'Sofía',
 };
 const share = { id: 's1', expires_at: '2026-12-24T18:00:00Z', redeem_url: '/portal?token=abc', public_url: 'https://portal.belstrel.com.mx/portal?token=abc' };
 
@@ -39,6 +39,7 @@ describe('StudyDeliveryDialog', () => {
     fireEvent.click(await screen.findByText('Abrir WhatsApp'));
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383809285?text='));
     expect(decodeURIComponent(popup.location.href)).toContain('https://portal.belstrel.com.mx/portal?token=abc');
+    expect(decodeURIComponent(popup.location.href)).toContain('Los resultados de *Sofía*');
     expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp');
     expect(operationsApi.deliverStudy).not.toHaveBeenCalled();
     open.mockRestore();

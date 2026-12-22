@@ -82,7 +82,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         setOptions(await operationsApi.deliveryOptions(studyId));
       }
       const share = await operationsApi.createShare(studyId, 'reception_whatsapp');
-      const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(number));
+      const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(number), options.patient_given_name);
       const url = receptionWhatsAppUrl(number, text);
       if (opened) { opened.opener = null; opened.location.href = url; }
       setNotice(`${opened ? 'Se abrió WhatsApp' : 'Mensaje listo'} para ${displayPhone(composed)}. Revísalo y presiona Enviar.${saveToPatient ? ' El número quedó guardado en el expediente.' : ''}`);
