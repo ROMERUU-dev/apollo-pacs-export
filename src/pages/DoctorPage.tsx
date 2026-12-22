@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MonitorSmartphone, Printer, Search } from 'lucide-react';
+import { MonitorSmartphone, Printer, Search, Send } from 'lucide-react';
 import { getFilmPrinterStatus, type FilmPrinterStatus } from '../api/filmPrint';
+import { ApiError } from '../api/client';
 import { foldText } from '../domain/reception';
 import { operationsApi } from '../api/operations';
 import { getStudies, launchStudyViewer, safeViewerUrl, type StudySummary } from '../api/studies';
 import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
+import { StudyDeliveryDialog } from '../components/studies/StudyDeliveryDialog';
+import { studyHasPatient } from '../domain/resultsDelivery';
 import {
   closeViewerWindow,
   openViewerWindow,
@@ -18,6 +21,22 @@ import {
 
 /** Cada cuánto se vuelve a pedir la lista (solo con la pestaña visible). */
 export const LIST_POLL_MS = 5_000;
+/** Fallos seguidos (sin sesión o sin red) antes de avisar que la lista ya no se está actualizando. */
+export const STALE_AFTER_FAILURES = 3;
+const RELOGIN_KEY = 'belstrel-medico-relogin-at';
+
+/**
+ * La sesión se venció: recargar la página deja que el login vuelva a entrar solo (si Keycloak
+ * aún tiene sesión) o muestra la pantalla de contraseña. Solo una vez por minuto, para no hacer bucle.
+ */
+export function reloginOnce(now = Date.now(), storage: Pick<Storage, 'getItem' | 'setItem'> = sessionStorage, reload = () => window.location.reload()): boolean {
+  const last = Number(storage.getItem(RELOGIN_KEY) || 0);
+  if (now - last < 60_000) return false;
+  storage.setItem(RELOGIN_KEY, String(now));
+  reload();
+  return true;
+}
+
 /** Cuánto tiempo un estudio recién llegado lleva la marca "Nuevo". */
 const FRESH_MS = 15 * 60_000;
 /** Cada cuánto se revisa si el reporte del estudio abierto ya se firmó. */
@@ -59,10 +78,12 @@ export function DoctorPage() {
   const [notice, setNotice] = useState<string>();
   const [printer, setPrinter] = useState<FilmPrinterStatus>();
   const [printing, setPrinting] = useState<StudySummary>();
+  const [delivering, setDelivering] = useState<StudySummary>();
   const [fresh, setFresh] = useState<Record<string, number>>({});
   const [growing, setGrowing] = useState<Record<string, boolean>>({});
   const [placement, setPlacement] = useState<ViewerPlacement>();
   const [screensState, setScreensState] = useState<string>('unsupported');
+  const [stale, setStale] = useState<'session' | 'network'>();
   const known = useRef<Map<string, number> | null>(null);
 
   const refresh = useCallback(async () => {
@@ -91,15 +112,28 @@ export function DoctorPage() {
       });
     }
     setError(undefined);
+    setStale(undefined);
   }, []);
 
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     const tick = async () => {
       if (stopped) return;
       if (document.visibilityState === 'visible') {
-        try { await refresh(); } catch (e) { if (!known.current) setError((e as Error).message); }
+        try {
+          await refresh();
+          failures = 0;
+        } catch (e) {
+          failures += 1;
+          const sessionLost = e instanceof ApiError && e.status === 401;
+          // Antes el error se tragaba y la lista se quedaba congelada sin avisar.
+          if (sessionLost && !viewerWindowIsOpen() && reloginOnce()) return;
+          if (sessionLost) setStale('session');
+          else if (failures >= STALE_AFTER_FAILURES) setStale('network');
+          if (!known.current) setError((e as Error).message);
+        }
         setLoaded(true);
       }
       if (!stopped) timer = setTimeout(tick, LIST_POLL_MS);
@@ -223,7 +257,8 @@ export function DoctorPage() {
         {filtered.map((study) => {
           const isFresh = fresh[study.id] !== undefined && now - fresh[study.id] < FRESH_MS;
           const film = canPrintFilm(study);
-          return <li key={study.id} className={`${film ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
+          const deliver = studyHasPatient(study);
+          return <li key={study.id} className={`${film || deliver ? 'studylist__row' : ''}${isFresh ? ' is-fresh' : ''}`.trim() || undefined}>
             <button type="button" className="studylist__card" onClick={() => openStudy(study)} title="Abrir en el visor">
               <StudyThumb studyUid={study.studyInstanceUid} instanceCount={study.instanceCount} />
               <i className="modality-chip">{study.modality}</i>
@@ -244,15 +279,25 @@ export function DoctorPage() {
                 <Printer size={15} aria-hidden="true" /><span>Placa</span>
               </button>
             )}
+            {deliver && (
+              <button type="button" className="studylist__print" onClick={() => setDelivering(study)} title="WhatsApp del paciente, QR del estudio o enlace" aria-label={`Entregar ${study.description || 'estudio'} al paciente`}>
+                <Send size={15} aria-hidden="true" /><span>Entregar</span>
+              </button>
+            )}
           </li>;
         })}
         {!filtered.length && (
           <li className="studylist__empty">{studies.length ? 'Sin resultados para la búsqueda.' : loaded ? 'Sin estudios.' : 'Cargando…'}</li>
         )}
       </ul>
+      {stale === 'session' && <div className="inline-notice error doctor-error" role="alert">
+        La sesión se cerró y la lista dejó de actualizarse. <button type="button" className="secondary-action" onClick={() => window.location.reload()}>Volver a entrar</button>
+      </div>}
+      {stale === 'network' && <div className="inline-notice error doctor-error" role="alert">Sin conexión con el servidor: la lista no se está actualizando. Reintentando…</div>}
       {notice && <div className="inline-notice doctor-error">{notice}</div>}
       {error && <div className="inline-notice error doctor-error">{error}</div>}
     </section>
+    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${timeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
     {printing && <FilmPrintDialog study={printing} printer={printer} onClose={() => setPrinting(undefined)} />}
   </div>;
 }

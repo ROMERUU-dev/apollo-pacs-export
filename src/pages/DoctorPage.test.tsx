@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DoctorPage, LIST_POLL_MS } from './DoctorPage';
+import { DoctorPage, LIST_POLL_MS, reloginOnce } from './DoctorPage';
+import { ApiError } from '../api/client';
 import { getStudies, launchStudyViewer } from '../api/studies';
 import { getFilmPrinterStatus } from '../api/filmPrint';
 
@@ -42,6 +43,40 @@ describe('DoctorPage (lista de estudios)', () => {
     fireEvent.change(screen.getByLabelText('Buscar estudios'), { target: { value: 'tórax' } });
     expect(screen.queryByText('Paciente, Prueba')).not.toBeInTheDocument();
     expect(screen.getByText('Otro, Nombre')).toBeInTheDocument();
+  });
+
+  it('warns when the session expired instead of freezing the list', async () => {
+    sessionStorage.setItem('belstrel-medico-relogin-at', String(Date.now())); // ya recargó hace poco: no recargar otra vez
+    mockedGetStudies.mockReset();
+    mockedGetStudies
+      .mockResolvedValueOnce({ items: [STUDY], page: 1, pageSize: 200, total: 1, totalPages: 1 })
+      .mockRejectedValue(new ApiError('Belstrel PACS session requires authentication.', 401));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<DoctorPage />);
+    await screen.findByText('Paciente, Prueba');
+    await vi.advanceTimersByTimeAsync(LIST_POLL_MS + 10);
+    expect(await screen.findByText(/La sesión se cerró/)).toBeInTheDocument();
+    expect(screen.getByText('Volver a entrar')).toBeInTheDocument();
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+
+  it('reloginOnce reloads at most once a minute', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+    const reload = vi.fn();
+    expect(reloginOnce(1_000_000, storage, reload)).toBe(true);
+    expect(reloginOnce(1_030_000, storage, reload)).toBe(false);
+    expect(reloginOnce(1_070_000, storage, reload)).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers Entregar only for studies linked to a patient', async () => {
+    mockedGetStudies.mockResolvedValue({ items: [STUDY, { ...OTHER, patientId: 'unreconciled' }], page: 1, pageSize: 200, total: 2, totalPages: 1 });
+    render(<DoctorPage />);
+    await screen.findByText('Paciente, Prueba');
+    expect(screen.getByLabelText('Entregar US mamario al paciente')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Entregar Tórax PA al paciente')).not.toBeInTheDocument();
   });
 
   it('opens the apollo-full viewer in the shared viewer window (with apolloStudyId)', async () => {

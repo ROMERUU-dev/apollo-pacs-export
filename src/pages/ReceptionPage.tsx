@@ -178,7 +178,7 @@ export function ReceptionPage() {
       scrollReceptionToTop(shellRef.current);
     } catch (e) { setError(msg(e)); throw e; } finally { setBusy(false); }
   }
-  function createShare(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const studyId = String(new FormData(event.currentTarget).get('study')); setBusy(true); operationsApi.createShare(studyId).then((share) => { setShareLink(`${location.origin}${share.redeem_url}`); setCreatedShare({ studyId, shareId: share.id }); }).catch((e) => setError(msg(e))).finally(() => setBusy(false)); }
+  function createShare(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const studyId = String(new FormData(event.currentTarget).get('study')); setBusy(true); operationsApi.createShare(studyId).then((share) => { setShareLink(share.public_url ?? `${location.origin}${share.redeem_url}`); setCreatedShare({ studyId, shareId: share.id }); }).catch((e) => setError(msg(e))).finally(() => setBusy(false)); }
   function revokeShare() { if (!createdShare) return; void mutate(() => operationsApi.revokeShare(createdShare.studyId, createdShare.shareId), 'Enlace revocado.').then(() => { setShareLink(undefined); setCreatedShare(undefined); }); }
 
   return <div className="screen-page">
