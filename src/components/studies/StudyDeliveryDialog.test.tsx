@@ -97,7 +97,8 @@ describe('StudyDeliveryDialog', () => {
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383835012?text='));
     const text = decodeURIComponent(popup.location.href);
     expect(text).toContain('Dr(a). Báez');
-    expect(text).toContain('Ana Pérez');
+    expect(text).toContain('el estudio de Sofía');
+    expect(text).not.toContain('Pérez');
     expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp');
     expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
     open.mockRestore();

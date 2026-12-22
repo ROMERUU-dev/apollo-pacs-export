@@ -108,7 +108,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     setBusy(true); setError(''); setNotice(''); setWhatsappFallback(undefined);
     try {
       const share = await operationsApi.createShare(studyId, 'physician_whatsapp');
-      const text = physicianMessage(studyPublicLink(share, options.public_base_url), clinicName, patientName || 'el paciente', studyLabel, String(data.get('doctor_name') ?? ''));
+      const text = physicianMessage(studyPublicLink(share, options.public_base_url), clinicName, options.patient_given_name || 'su paciente', studyLabel, String(data.get('doctor_name') ?? ''));
       const url = receptionWhatsAppUrl(number, text);
       if (opened) { opened.opener = null; opened.location.href = url; }
       setNotice(`${opened ? 'Se abrió WhatsApp' : 'Mensaje listo'} para ${displayPhone(composed)}. El número no se guardó en el expediente.`);

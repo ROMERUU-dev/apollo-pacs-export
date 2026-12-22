@@ -25,7 +25,10 @@ export function resultsMessage(link: string, clinic: string, bilingual: boolean,
   return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it expires in 72 hours). You will be asked for the patient's date of birth or last name.`;
 }
 
-/** Para un médico (cualquier número, no se guarda): de quién es el estudio y que el enlace pide el apellido. */
+/**
+ * Para un médico (cualquier número, no se guarda). Solo el nombre de pila: el enlace pide el apellido,
+ * así que un mensaje mandado al número equivocado no trae la clave para abrirlo.
+ */
 export function physicianMessage(link: string, clinic: string, patientName: string, studyLabel: string, doctorName?: string | null): string {
   const greeting = doctorName?.trim() ? `Hola, Dr(a). ${doctorName.trim()}.` : 'Hola, doctor(a).';
   return `${greeting} Le compartimos de ${clinic} el estudio de ${patientName} (${studyLabel}) en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá el apellido del paciente.`;
