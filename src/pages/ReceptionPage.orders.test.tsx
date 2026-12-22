@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
-  patients: vi.fn(), orders: vi.fn(), catalog: vi.fn(), rates: vi.fn(), quotes: vi.fn(), catalogDetail: vi.fn(),
-  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(), patientById: vi.fn(),
+  patients: vi.fn(), orders: vi.fn(), catalog: vi.fn(), rates: vi.fn(), quotes: vi.fn(), catalogComponents: vi.fn(),
+  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(), patientsByIds: vi.fn(),
   referringPhysicians: vi.fn(), createReferringPhysician: vi.fn(), createPatient: vi.fn(),
 }));
 vi.mock('../api/operations', () => ({ operationsApi: api }));
@@ -36,7 +36,7 @@ describe('ReceptionPage direct orders', () => {
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
     api.patients.mockResolvedValue([patient]); api.orders.mockResolvedValue([]); api.catalog.mockResolvedValue([study]);
-    api.rates.mockResolvedValue([]); api.quotes.mockResolvedValue([]); api.catalogDetail.mockResolvedValue({ ...study, components: [] });
+    api.rates.mockResolvedValue([]); api.quotes.mockResolvedValue([]); api.catalogComponents.mockResolvedValue({});
     api.createQuote.mockResolvedValue({ id: 'q1' }); api.scheduleQuote.mockResolvedValue([{ id: 'o1' }]);
     api.referringPhysicians.mockResolvedValue([{ id: 'm1', full_name: 'Dr. Héctor Báez', kind: 'physician', phone: '6383835012', is_active: true }]);
   });
@@ -126,10 +126,31 @@ describe('ReceptionPage direct orders', () => {
 
   it('loads patients of pending quotes that are outside the first page', async () => {
     api.quotes.mockResolvedValue([{ id: 'q9', patient_id: 'p9', status: 'scheduled', total_mxn: '350', created_at: '2026-12-19', lines: [] }]);
-    api.patientById.mockResolvedValue({ id: 'p9', mrn: 'RPP009', first_name: 'Luis', last_name: 'Pérez', birth_date: '1980-01-01', sex: 'male' });
+    api.patientsByIds.mockResolvedValue([{ id: 'p9', mrn: 'RPP009', first_name: 'Luis', last_name: 'Pérez', birth_date: '1980-01-01', sex: 'male' }]);
     render(<ReceptionPage />);
-    await waitFor(() => expect(api.patientById).toHaveBeenCalledWith('p9'));
-    expect(api.patientById).not.toHaveBeenCalledWith('p1');
+    await waitFor(() => expect(api.patientsByIds).toHaveBeenCalledWith(['p9']));
+  });
+
+  it('asks for names and components once, no matter how many quotes and studies there are', async () => {
+    const many = Array.from({ length: 80 }, (_, index) => index);
+    api.catalog.mockResolvedValue(many.map((n) => ({ ...study, id: `c${n}`, name: `Estudio ${n}` })));
+    api.quotes.mockResolvedValue(many.map((n) => ({ id: `q${n}`, patient_id: `x${n}`, status: 'scheduled', total_mxn: '350', created_at: '2026-12-19', lines: [] })));
+    api.patientsByIds.mockResolvedValue([]);
+    api.catalogComponents.mockResolvedValue({ c0: [{ id: 'k1', catalog_item_id: 'c0', sequence: 0, procedure_definition: { id: 'd1', code: 'MG', name: 'Mastografía', modality: 'MG', is_active: true } }] });
+    render(<ReceptionPage />);
+    await screen.findByText(/compuesta · 1 procedimientos/);
+    expect(api.patientsByIds).toHaveBeenCalledTimes(1);
+    expect(api.patientsByIds.mock.calls[0][0]).toHaveLength(80);
+    expect(api.catalogComponents).toHaveBeenCalledTimes(1);
+  });
+
+  it('still shows the catalog when names and components cannot be loaded', async () => {
+    api.quotes.mockResolvedValue([{ id: 'q9', patient_id: 'p9', status: 'scheduled', total_mxn: '350', created_at: '2026-12-19', lines: [] }]);
+    api.patientsByIds.mockRejectedValue(new Error('Demasiadas solicitudes'));
+    api.catalogComponents.mockRejectedValue(new Error('Demasiadas solicitudes'));
+    render(<ReceptionPage />);
+    await screen.findByText('TÓRAX PA');
+    expect(screen.queryByText('Demasiadas solicitudes')).toBeNull();
   });
 
   it('requires biological sex (only female or male) when registering a patient', async () => {
@@ -193,6 +214,7 @@ describe('ReceptionPage direct orders', () => {
 describe('ReceptionPage unassigned studies tab', () => {
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
+    api.catalogComponents.mockResolvedValue({});
     api.patients.mockResolvedValue([]); api.orders.mockResolvedValue([]); api.catalog.mockResolvedValue([]);
     api.rates.mockResolvedValue([]); api.quotes.mockResolvedValue([]);
   });

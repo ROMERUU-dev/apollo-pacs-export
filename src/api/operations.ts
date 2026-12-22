@@ -145,10 +145,20 @@ async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>
   return value;
 }
 
+/** Most ids the API accepts in one /patients/lookup. */
+const PATIENT_LOOKUP_LIMIT = 200;
+
 export const operationsApi = {
   session: () => required<Session>('/session'),
   patients: (search?: string) => required<Patient[]>(`/patients?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`),
-  patientById: (patientId: string) => required<Patient>(`/patients/${encodeURIComponent(patientId)}`),
+  /** Many patients in one request per 200 ids. One request per patient hits the gateway's rate limit (429). */
+  patientsByIds: async (patientIds: string[]) => {
+    const found: Patient[] = [];
+    for (let start = 0; start < patientIds.length; start += PATIENT_LOOKUP_LIMIT) {
+      found.push(...await required<Patient[]>('/patients/lookup', { method: 'POST', json: { ids: patientIds.slice(start, start + PATIENT_LOOKUP_LIMIT) } }));
+    }
+    return found;
+  },
   updatePatientPhone: (patientId: string, phone: string | null) => required<Patient>(`/patients/${encodeURIComponent(patientId)}/phone`, { method: 'PATCH', json: { phone } }),
   createPatient: (value: object) => required<Patient>('/patients', { method: 'POST', json: value }),
   referringPhysicians: () => required<ReferringPhysician[]>('/referring-physicians'),
@@ -177,6 +187,12 @@ export const operationsApi = {
   catalog: (isActive?: boolean) => required<CatalogItem[]>(`/catalog-items${isActive === undefined ? '' : `?is_active=${isActive}`}`),
   createCatalog: (value: object) => required<CatalogItem>('/catalog-items', { method: 'POST', json: value }),
   updateCatalog: (itemId: string, value: object) => required<CatalogItem>(`/catalog-items/${itemId}`, { method: 'PUT', json: value }),
+  /** Components of the whole catalog, grouped by catalog item. Simple studies have no entry. */
+  catalogComponents: async () => {
+    const byItem: Record<string, OfferingComponent[]> = {};
+    for (const component of await required<OfferingComponent[]>('/catalog-items/components')) (byItem[component.catalog_item_id] ??= []).push(component);
+    return byItem;
+  },
   catalogDetail: (itemId: string) => required<CatalogItemDetail>(`/catalog-items/${itemId}/detail`),
   procedureDefinitions: (isActive?: boolean) =>
     required<ProcedureDefinition[]>(`/procedure-definitions${isActive === undefined ? '' : `?is_active=${isActive}`}`),
