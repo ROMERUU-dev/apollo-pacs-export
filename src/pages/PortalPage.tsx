@@ -29,7 +29,7 @@ const TEXTS = {
     locale: 'es-MX', title: 'Resultados', secure: 'Entrega segura', secureTitle: 'Enlace personal y cifrado', loading: 'Cargando tus resultados',
     legalNav: 'Información legal y contacto', privacy: 'Aviso de privacidad', tel: 'Tel.', powered: 'Tecnología',
     gateEyebrow: 'Antes de continuar', gateTitle: 'Confirma la identidad del paciente',
-    gateText: 'Este enlace es personal. Para proteger los resultados, escribe la fecha de nacimiento del paciente o su apellido paterno.',
+    gateText: 'Este enlace es personal. Para proteger los resultados, escribe el apellido paterno del paciente o su fecha de nacimiento.',
     gateGroup: 'Dato para confirmar la identidad', birthDate: 'Fecha de nacimiento', lastName: 'Apellido paterno',
     birthDateField: 'Fecha de nacimiento del paciente', lastNameField: 'Apellido paterno del paciente', lastNamePlaceholder: 'Por ejemplo: García',
     verifying: 'Verificando…', seeResults: 'Ver mis resultados',
@@ -57,7 +57,7 @@ const TEXTS = {
     locale: 'en-US', title: 'Results', secure: 'Secure delivery', secureTitle: 'Personal, encrypted link', loading: 'Loading your results',
     legalNav: 'Legal information and contact', privacy: 'Privacy notice', tel: 'Phone', powered: 'Powered by',
     gateEyebrow: 'Before you continue', gateTitle: "Confirm the patient's identity",
-    gateText: "This link is personal. To protect the results, enter the patient's date of birth or last name.",
+    gateText: "This link is personal. To protect the results, enter the patient's last name or date of birth.",
     gateGroup: 'Information used to confirm identity', birthDate: 'Date of birth', lastName: 'Last name',
     birthDateField: "Patient's date of birth", lastNameField: "Patient's last name", lastNamePlaceholder: 'For example: Garcia',
     verifying: 'Verifying…', seeResults: 'See my results',
@@ -251,7 +251,8 @@ function LoadingCard({ t }: { t: Texts }) {
 }
 
 function VerifyCard({ attemptsLeft, message, submitting, onSubmit, t }: { attemptsLeft: number; message?: string; submitting?: boolean; onSubmit: (identity: Identity) => void; t: Texts }) {
-  const [method, setMethod] = useState<IdentityMethod>('birth_date');
+  // The surname comes first (the clinic asked for it): it is the choice on the left and the one already selected.
+  const [method, setMethod] = useState<IdentityMethod>('last_name');
   const [birthDate, setBirthDate] = useState('');
   const [lastName, setLastName] = useState('');
   const today = new Date().toISOString().slice(0, 10);
@@ -271,8 +272,8 @@ function VerifyCard({ attemptsLeft, message, submitting, onSubmit, t }: { attemp
       <p className="portal-gate-text">{t.gateText}</p>
       <form className="portal-form" onSubmit={submit} noValidate>
         <div className="portal-segment" role="radiogroup" aria-label={t.gateGroup}>
-          <button type="button" role="radio" aria-checked={method === 'birth_date'} className={method === 'birth_date' ? 'is-active' : ''} onClick={() => setMethod('birth_date')}>{t.birthDate}</button>
           <button type="button" role="radio" aria-checked={method === 'last_name'} className={method === 'last_name' ? 'is-active' : ''} onClick={() => setMethod('last_name')}>{t.lastName}</button>
+          <button type="button" role="radio" aria-checked={method === 'birth_date'} className={method === 'birth_date' ? 'is-active' : ''} onClick={() => setMethod('birth_date')}>{t.birthDate}</button>
         </div>
         {method === 'birth_date' ? (
           <label className="portal-field">
