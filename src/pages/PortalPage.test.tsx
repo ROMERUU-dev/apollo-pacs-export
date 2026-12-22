@@ -78,9 +78,26 @@ describe('PortalPage consent gate', () => {
     render(<PortalPage />);
 
     await screen.findByText('Confirma la identidad del paciente');
-    fireEvent.change(screen.getByLabelText('Fecha de nacimiento del paciente'), { target: { value: '1990-01-01' } });
+    fireEvent.change(screen.getByLabelText('Apellido paterno del paciente'), { target: { value: 'García' } });
     fireEvent.click(screen.getByRole('button', { name: /Ver mis resultados/ }));
 
+    await screen.findByText('Tu consentimiento');
+    expect(mockedVerify).toHaveBeenCalledWith({ last_name: 'García' });
+  });
+
+  it('asks for the surname first and keeps the birth date as the second option', async () => {
+    mockedSession.mockResolvedValue(IDENTITY_GATE);
+    mockedVerify.mockResolvedValue(CONSENT_GATE);
+    render(<PortalPage />);
+
+    await screen.findByText('Confirma la identidad del paciente');
+    const options = screen.getAllByRole('radio');
+    expect(options.map((option) => option.textContent)).toEqual(['Apellido paterno', 'Fecha de nacimiento']);
+    expect(options[0]).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(options[1]);
+    fireEvent.change(screen.getByLabelText('Fecha de nacimiento del paciente'), { target: { value: '1990-01-01' } });
+    fireEvent.click(screen.getByRole('button', { name: /Ver mis resultados/ }));
     await screen.findByText('Tu consentimiento');
     expect(mockedVerify).toHaveBeenCalledWith({ birth_date: '1990-01-01' });
   });
