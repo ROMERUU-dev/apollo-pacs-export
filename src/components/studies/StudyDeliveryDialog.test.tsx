@@ -49,7 +49,7 @@ describe('StudyDeliveryDialog', () => {
     render(<StudyDeliveryDialog desk="doctor" studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
     expect(await screen.findByText('¿A qué número se manda?')).toBeInTheDocument();
     expect(screen.queryByText('Cambiar')).not.toBeInTheDocument();
-    expect(screen.queryByText(/guardarlo también en el expediente/)).not.toBeInTheDocument();
+    expect((screen.getByLabelText(/cambiarlo también en el expediente/) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByText('Ahora no'));
     expect(screen.getByText('Enviar por WhatsApp')).toBeInTheDocument();
     expect(screen.queryByText('Reenviar por WhatsApp de recepción')).not.toBeInTheDocument();
@@ -63,13 +63,14 @@ describe('StudyDeliveryDialog', () => {
     render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
     const form = await screen.findByRole('form', { name: 'Número para WhatsApp' });
     fireEvent.change(form.querySelector('input[name="phone"]')!, { target: { value: '6381112233' } });
+    fireEvent.click(form.querySelector('input[name="save_phone"]')!);
     fireEvent.click(screen.getByText('Abrir WhatsApp'));
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526381112233?text='));
     expect(operationsApi.updatePatientPhone).toHaveBeenCalledWith('p1', '6381112233');
     open.mockRestore();
   });
 
-  it('doctor: a changed number is used once and not saved', async () => {
+  it('a changed number is used once and not saved unless the box is checked', async () => {
     const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
     const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     vi.mocked(operationsApi.updatePatientPhone).mockClear();
@@ -78,6 +79,26 @@ describe('StudyDeliveryDialog', () => {
     fireEvent.change(form.querySelector('input[name="phone"]')!, { target: { value: '6381112233' } });
     fireEvent.click(screen.getByText('Abrir WhatsApp'));
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526381112233?text='));
+    expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('sends to a physician at any number without touching the patient record', async () => {
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    vi.mocked(operationsApi.updatePatientPhone).mockClear();
+    vi.mocked(operationsApi.createShare).mockClear();
+    render(<StudyDeliveryDialog desk="doctor" studyId="st1" studyLabel="DX · Tórax" patientName="Ana Pérez" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByText('Enviar a un médico'));
+    const form = screen.getByRole('form', { name: 'Enviar a un médico' });
+    fireEvent.change(screen.getByLabelText('Nombre del médico'), { target: { value: 'Báez' } });
+    fireEvent.change(form.querySelector('input[name="phone"]')!, { target: { value: '6383835012' } });
+    fireEvent.click(screen.getByText('Abrir WhatsApp'));
+    await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383835012?text='));
+    const text = decodeURIComponent(popup.location.href);
+    expect(text).toContain('Dr(a). Báez');
+    expect(text).toContain('Ana Pérez');
+    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp');
     expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
     open.mockRestore();
   });
