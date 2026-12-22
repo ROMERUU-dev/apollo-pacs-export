@@ -15,6 +15,8 @@ describe('resultsDelivery', () => {
     expect(isForeignNumber('526383809285')).toBe(false);
     expect(resultsMessage('https://x/y', 'Clínica', true)).toContain('Your results');
     expect(resultsMessage('https://x/y', 'Clínica', false)).not.toContain('Your results');
+    expect(resultsMessage('https://x/y', 'Clínica', true, 'Sofía')).toContain('Los resultados de *Sofía*');
+    expect(resultsMessage('https://x/y', 'Clínica', true, 'Sofía')).toContain("Sofía's results");
   });
   it('labels automatic sends and formats Mexican phones', () => {
     expect(deliveryOrigin('report-signed')).toBe('Automático al firmar');

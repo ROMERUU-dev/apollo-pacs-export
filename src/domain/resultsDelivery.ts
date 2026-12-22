@@ -15,10 +15,14 @@ export function isForeignNumber(whatsappNumber: string | null | undefined): bool
   return Boolean(whatsappNumber) && !String(whatsappNumber).startsWith('52');
 }
 
-export function resultsMessage(link: string, clinic: string, bilingual: boolean): string {
-  const spanish = `Hola, le escribimos de ${clinic}. Sus resultados ya están disponibles en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá su fecha de nacimiento o su apellido.`;
+export function resultsMessage(link: string, clinic: string, bilingual: boolean, givenName?: string | null): string {
+  const name = (givenName ?? '').trim();
+  // Con el nombre de pila: varios pacientes pueden compartir un teléfono (mamá con sus hijos).
+  const whose = name ? `Los resultados de *${name}*` : 'Sus resultados';
+  const spanish = `Hola, le escribimos de ${clinic}. ${whose} ya están disponibles en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá la fecha de nacimiento o el apellido del paciente.`;
   if (!bilingual) return spanish;
-  return `${spanish}\n\nHello, this is ${clinic}. Your results are available at the secure link above (it expires in 72 hours). You will be asked for your date of birth or last name.`;
+  const englishWhose = name ? `${name}'s results are` : 'Your results are';
+  return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it expires in 72 hours). You will be asked for the patient's date of birth or last name.`;
 }
 
 /** wa.me abre el WhatsApp instalado en la computadora (o WhatsApp Web) con el mensaje escrito. */
