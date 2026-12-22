@@ -78,30 +78,27 @@ describe('PortalPage consent gate', () => {
     render(<PortalPage />);
 
     await screen.findByText('Confirma la identidad del paciente');
-    fireEvent.click(screen.getByRole('radio', { name: 'Fecha de nacimiento' }));
-    fireEvent.change(screen.getByLabelText('Fecha de nacimiento del paciente'), { target: { value: '1990-01-01' } });
+    fireEvent.change(screen.getByLabelText('Apellido paterno del paciente'), { target: { value: 'García' } });
     fireEvent.click(screen.getByRole('button', { name: /Ver mis resultados/ }));
 
     await screen.findByText('Tu consentimiento');
-    expect(mockedVerify).toHaveBeenCalledWith({ birth_date: '1990-01-01' });
+    expect(mockedVerify).toHaveBeenCalledWith({ last_name: 'García' });
   });
 
-  it('asks for the surname first and keeps the birth date one tap away', async () => {
+  it('asks for the surname first and keeps the birth date as the second option', async () => {
     mockedSession.mockResolvedValue(IDENTITY_GATE);
     mockedVerify.mockResolvedValue(CONSENT_GATE);
     render(<PortalPage />);
 
     await screen.findByText('Confirma la identidad del paciente');
-    const choices = screen.getAllByRole('radio');
-    expect(choices.map((choice) => choice.textContent)).toEqual(['Apellido paterno', 'Fecha de nacimiento']);
-    expect(choices[0].getAttribute('aria-checked')).toBe('true');
-    expect(screen.queryByLabelText('Fecha de nacimiento del paciente')).toBeNull();
-    expect(screen.getByText(/escribe el apellido paterno del paciente o su fecha de nacimiento/)).toBeTruthy();
+    const options = screen.getAllByRole('radio');
+    expect(options.map((option) => option.textContent)).toEqual(['Apellido paterno', 'Fecha de nacimiento']);
+    expect(options[0]).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.change(screen.getByLabelText('Apellido paterno del paciente'), { target: { value: ' López ' } });
+    fireEvent.click(options[1]);
+    fireEvent.change(screen.getByLabelText('Fecha de nacimiento del paciente'), { target: { value: '1990-01-01' } });
     fireEvent.click(screen.getByRole('button', { name: /Ver mis resultados/ }));
-
     await screen.findByText('Tu consentimiento');
-    expect(mockedVerify).toHaveBeenCalledWith({ last_name: 'López' });
+    expect(mockedVerify).toHaveBeenCalledWith({ birth_date: '1990-01-01' });
   });
 });

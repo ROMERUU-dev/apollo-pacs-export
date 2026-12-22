@@ -251,7 +251,6 @@ function LoadingCard({ t }: { t: Texts }) {
 }
 
 function VerifyCard({ attemptsLeft, message, submitting, onSubmit, t }: { attemptsLeft: number; message?: string; submitting?: boolean; onSubmit: (identity: Identity) => void; t: Texts }) {
-  // The surname comes first (the clinic asked for it): it is the choice on the left and the one already selected.
   const [method, setMethod] = useState<IdentityMethod>('last_name');
   const [birthDate, setBirthDate] = useState('');
   const [lastName, setLastName] = useState('');
