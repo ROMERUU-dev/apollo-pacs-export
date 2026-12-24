@@ -17,19 +17,6 @@ export function cashSummary(movements: CashMovement[], payments: Payment[]) {
   };
 }
 
-/**
- * A card payment cannot leave change (the API answers 409), so it is capped at the balance.
- * Paying the exact balance in USD rounds up by up to half a cent: that is tolerated (the API
- * absorbs a sub-cent overage too). Returns the most the card may charge in its currency, or
- * undefined when the amount is fine.
- */
-export function cardOverpayLimit(amount: number, debtMxn: number, currency: 'MXN' | 'USD', mxnPerUsd?: number): number | undefined {
-  if (currency === 'MXN') return amount > debtMxn + 0.000001 ? debtMxn : undefined;
-  if (!mxnPerUsd) return undefined;
-  const maxUsd = Math.ceil((debtMxn / mxnPerUsd) * 100) / 100;
-  return amount > maxUsd + 0.000001 ? maxUsd : undefined;
-}
-
 /** Empty money fields mean zero (e.g. no dollars in the drawer), never a value the API rejects. */
 export function moneyOrZero(value: FormDataEntryValue | null | undefined): string {
   const text = String(value ?? '').trim();

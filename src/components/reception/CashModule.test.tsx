@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CashModule, isChargeableQuote } from './CashModule';
 
 const noop = async () => {};
-const base = { access: { unlocked: true, mode: 'oidc_reauthentication' as const }, quotes: [], patients: [], movements: [], payments: [], busy: false, onUnlock: noop, onLock: noop, onPay: noop, onMovement: noop, onClose: noop };
+const base = { access: { unlocked: true, mode: 'oidc_reauthentication' as const }, quotes: [], patients: [], movements: [], payments: [], busy: false, onUnlock: noop, onLock: noop, onCharge: async () => undefined, onMovement: noop, onClose: noop };
 
 describe('CashModule apertura', () => {
   it('opens the drawer before asking for the opening fund in the Mac app', async () => {
@@ -48,24 +48,22 @@ describe('CashModule por cobrar', () => {
 
 describe('CashModule cobro sin errores del servidor', () => {
   const open = { id: 'cash-2', status: 'open', opened_at: new Date().toISOString(), physical_mxn: '0', physical_usd: '0' } as never;
-  const quote = { id: 'q-1', patient_id: 'p1', status: 'scheduled', total_mxn: '1650.00', created_at: '', lines: [{ name_snapshot: 'Tórax PA' }] } as never;
+  const quote = { id: 'q-1', patient_id: 'p1', status: 'scheduled', total_mxn: '1650.00', created_at: '', lines: [{ id: 'l-1', name_snapshot: 'Tórax PA', line_total_mxn: '1650.00' }] } as never;
   const earlier = { id: 'pay-0', cash_session_id: 'cash-1', quote_id: 'q-1', total_received_mxn: '250', applied_mxn: '250', change_mxn: '0', created_at: '', components: [] } as never;
 
   it('shows the real balance when part was paid in an earlier session', () => {
     render(<CashModule {...base} open={open} quotes={[quote]} payments={[]} quotePayments={[earlier]} onOpen={noop} />);
     fireEvent.click(screen.getByText('Cotización de mostrador'));
-    expect(screen.getByText('Saldo').nextSibling?.textContent).toMatch(/1,400\.00/);
+    expect(screen.getByTestId('pay-total').textContent).toMatch(/1,400\.00/);
   });
 
-  it('stops a card charge above the balance before it reaches the server', () => {
-    const onPay = vi.fn(async () => {});
-    render(<CashModule {...base} open={open} quotes={[quote]} payments={[]} quotePayments={[earlier]} onOpen={noop} onPay={onPay} />);
+  it('never charges a card more than the balance', () => {
+    const onCharge = vi.fn(async () => undefined);
+    render(<CashModule {...base} open={open} quotes={[quote]} payments={[]} quotePayments={[earlier]} onOpen={noop} onCharge={onCharge} />);
     fireEvent.click(screen.getByText('Cotización de mostrador'));
-    fireEvent.change(screen.getByLabelText('Importe recibido'), { target: { value: '1650' } });
-    fireEvent.change(screen.getByLabelText('Método'), { target: { value: 'card' } });
-    fireEvent.click(screen.getByText('Registrar cobro'));
-    expect(onPay).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert').textContent).toMatch(/máximo/);
+    fireEvent.change(screen.getByLabelText('Efectivo recibido'), { target: { value: '1650' } });
+    fireEvent.click(screen.getByRole('button', { name: /1,400\.00 con tarjeta/ }));
+    expect(onCharge).toHaveBeenCalledWith({ quote, payment: { amount: '1400.00', currency: 'MXN', method: 'card' } });
   });
 
   it('sends 0 for an empty fund instead of an empty value', () => {
@@ -86,7 +84,7 @@ describe('CashModule estudios cancelados', () => {
       lines: [{ id: 'l-dx', name_snapshot: 'Tórax PA' }, { id: 'l-us', name_snapshot: 'US Abdomen' }] } as never;
     render(<CashModule {...base} open={open} quotes={[quote]} onOpen={noop} />);
     fireEvent.click(screen.getByText('Cotización de mostrador'));
-    expect(screen.getByText('Saldo').nextSibling?.textContent).toMatch(/450\.00/);
+    expect(screen.getByTestId('pay-total').textContent).toMatch(/450\.00/);
     expect(screen.getAllByText(/US Abdomen \(cancelado\)/).length).toBeGreaterThan(0);
   });
 
