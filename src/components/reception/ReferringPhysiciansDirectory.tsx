@@ -1,9 +1,10 @@
+import { Search } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { operationsApi, type ReferringPhysician, type ReferringPhysicianInput } from '../../api/operations';
 import { useAutoDismissNotice } from '../../hooks/useAutoDismissNotice';
 import { foldName, physicianProblem } from './referringPhysicianInput';
 
-const problemText = (error: unknown) => error instanceof Error ? error.message : 'No fue posible completar la operación.';
+const problemText = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.';
 const byName = (a: ReferringPhysician, b: ReferringPhysician) => a.full_name.localeCompare(b.full_name, 'es');
 
 /** Recepción → Médicos referentes: see, add, edit, deactivate and reactivate the directory. */
@@ -35,11 +36,11 @@ export function ReferringPhysiciansDirectory() {
 
   return <section className="table-screen">
     <div className="table-tools">
-      <div><h2>Médicos referentes</h2><p>{physicians ? `${activeCount} activos${inactiveCount ? ` · ${inactiveCount} dados de baja` : ''}` : 'Directorio de quienes mandan pacientes'}</p></div>
-      <button className="secondary-action" onClick={() => setEditing('new')}>＋ Médico nuevo</button>
+      <div><h2>Médicos referentes</h2><p>{physicians ? `${activeCount} activos${inactiveCount ? ` · ${inactiveCount} dados de baja` : ''}` : 'Quienes mandan pacientes'}</p></div>
+      <button className="secondary-action" onClick={() => setEditing('new')}>Médico nuevo</button>
     </div>
     <div className="physician-filters">
-      <label className="search-box"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nombre, especialidad, teléfono o correo" aria-label="Buscar médico referente" /></label>
+      <label className="search-box"><Search size={16} aria-hidden="true" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nombre, especialidad, teléfono o correo" aria-label="Buscar médico referente" /></label>
       {inactiveCount > 0 && <label className="checkbox-row"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Mostrar dados de baja</label>}
     </div>
     {notice && <div className="inline-notice success">{notice}</div>}
@@ -88,7 +89,7 @@ function PhysicianDialog({ physician, others, onClose, onSaved }: {
     const problem = physicianProblem({ full_name: value.full_name, phone: value.phone ?? '', email: value.email ?? '' });
     if (problem) { setError(problem); return; }
     const twin = others.find((item) => foldName(item.full_name) === foldName(value.full_name));
-    if (twin) { setError(`${twin.full_name} ya está en la lista${twin.is_active ? '' : ' (dado de baja; puedes reactivarlo)'}.`); return; }
+    if (twin) { setError(`${twin.full_name} ya está en la lista${twin.is_active ? '' : ' (dado de baja, puedes reactivarlo)'}.`); return; }
     void run(
       () => physician ? operationsApi.updateReferringPhysician(physician.id, value) : operationsApi.createReferringPhysician(value),
       physician ? 'Datos del médico actualizados.' : 'Médico agregado.',
@@ -102,7 +103,7 @@ function PhysicianDialog({ physician, others, onClose, onSaved }: {
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="physician-dialog-title">
-      <header><div><span className="panel-kicker">MÉDICO REFERENTE</span><h2 id="physician-dialog-title">{physician ? 'Editar médico' : 'Médico nuevo'}</h2></div><button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
+      <header><div><span className="panel-kicker">Médico referente</span><h2 id="physician-dialog-title">{physician ? 'Editar médico' : 'Médico nuevo'}</h2></div><button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {error && <div className="inline-notice error">{error}</div>}
       <form className="patient-form" onSubmit={submit}>
         <label>Nombre completo<input autoFocus name="full_name" required maxLength={160} defaultValue={physician?.full_name ?? ''} placeholder="Ej. Dra. Ana Pérez" /></label>

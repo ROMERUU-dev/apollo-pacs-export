@@ -43,7 +43,7 @@ describe('DeviceSettingsPanel', () => {
   it('keeps native device actions unavailable in a normal browser', () => {
     const platform: DesktopPlatform = { bridge: {} as ApolloDesktopBridge, status: { environment: 'browser', bridgeState: 'unavailable', capabilities: { printing: false, cashDrawer: false, printerStatus: false, deviceSettings: false } } };
     render(<DeviceSettingsPanel platform={platform} />);
-    expect(screen.getByText('Configuración nativa no disponible')).toBeVisible();
+    expect(screen.getByText('Solo en la app de Mac')).toBeVisible();
     expect(screen.queryByRole('button', { name: /cajón|png|imprimir/i })).not.toBeInTheDocument();
   });
 
@@ -56,14 +56,14 @@ describe('DeviceSettingsPanel', () => {
     expect(bridge.printJob).toHaveBeenCalledWith(expect.objectContaining({ document: expect.objectContaining({ reference: 'TEST-0001' }), options: expect.objectContaining({ cutMode: 'partial', width: '80mm' }) }));
     const submitted = vi.mocked(bridge.printJob).mock.calls[0]![0];
     expect(submitted.document).not.toHaveProperty('customer');
-    expect(await screen.findByText(/Trabajo aceptado/)).toBeVisible();
+    expect(await screen.findByText(/Revisa que haya salido el papel/)).toBeVisible();
   });
 
   it('selects, previews, replaces and removes a PNG through high-level bridge calls', async () => {
     const { bridge, platform } = nativePlatform();
     render(<DeviceSettingsPanel platform={platform} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Seleccionar PNG' }));
-    expect(await screen.findByRole('img', { name: 'Preview del logo del ticket' })).toHaveAttribute('src', logo.previewURL);
+    expect(await screen.findByRole('img', { name: 'Vista previa del logo' })).toHaveAttribute('src', logo.previewURL);
     expect(screen.getByText('320 × 120 px')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Reemplazar' }));
     await waitFor(() => expect(bridge.selectTicketLogo).toHaveBeenCalledTimes(2));
@@ -82,9 +82,9 @@ describe('DeviceSettingsPanel', () => {
     const enabled = nativePlatform({ drawer: true });
     render(<DeviceSettingsPanel platform={enabled.platform} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir cajón de prueba' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar TEST OPEN DRAWER' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, abrir cajón' }));
     await waitFor(() => expect(enabled.bridge.openDrawer).toHaveBeenCalledTimes(1));
     expect(enabled.bridge.openDrawer).toHaveBeenCalledWith(expect.objectContaining({ authorizationGrant: 'apollo-debug-local-opt-in', reasonCode: 'supervisor_override' }));
-    expect(screen.getByText(/Resultado físico desconocido/)).toBeVisible();
+    expect(screen.getByText(/No se sabe si imprimió/)).toBeVisible();
   });
 });

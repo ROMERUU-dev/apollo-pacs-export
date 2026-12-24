@@ -15,7 +15,7 @@ function friendlyError(error: unknown, action: string): string {
     if (error.status >= 500) return `El servidor tuvo un problema al ${action}. Intenta de nuevo en un momento.`;
     return `No se pudo ${action}. Revisa los datos e intenta de nuevo.`;
   }
-  return `Sin conexión con el servidor; no se pudo ${action}. Revisa la red e intenta de nuevo.`;
+  return `Sin conexión con el servidor, no se pudo ${action}. Revisa la red e intenta de nuevo.`;
 }
 const isConflict = (error: unknown) => error instanceof ApiError && (error.status === 409 || error.status === 404);
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -184,7 +184,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
 
   return <section className="unassigned-tray">
     <div className="table-tools">
-      <div><h2>Estudios sin paciente</h2><p>Llegaron del equipo sin paciente porque se capturaron a mano. Únelos al expediente correcto para que aparezcan en su historial y se puedan enviar.</p></div>
+      <div><h2>Estudios sin paciente</h2><p>Se capturaron a mano en el equipo. Únelos a su expediente para poder entregarlos.</p></div>
       <button className="secondary-action" disabled={!!busy} onClick={() => { setError(undefined); if (suggestionsError) setSuggestionsTry((n) => n + 1); void load(); }}>Actualizar</button>
     </div>
     {undoable && <div className="inline-notice success unassigned-undo" role="status">
@@ -196,7 +196,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
 
     {loadError && !studies.length ? <div className="inline-notice error unassigned-undo" role="alert"><span>{loadError}</span><button className="secondary-action" onClick={() => void load()}>Reintentar</button></div> :
       !loaded ? <div className="empty-table">Cargando…</div> :
-        !studies.length ? <div className="empty-table">No hay estudios sin paciente. Todo lo que llegó de los equipos ya está en su expediente.</div> :
+        !studies.length ? <div className="empty-table">No hay estudios sin paciente.</div> :
           <div className="unassigned-layout">
             <div className="unassigned-list" aria-label="Estudios sin paciente">
               <small className="unassigned-count">{plural(total, 'estudio por unir', 'estudios por unir')}{loadError ? ' · sin conexión, mostrando lo último' : ''}</small>
@@ -210,7 +210,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
 
             {selected && <div className="unassigned-detail">
               <div className="unassigned-typed">
-                <span className="panel-kicker">LO QUE SE TECLEÓ EN EL EQUIPO</span>
+                <span className="panel-kicker">Capturado en el equipo</span>
                 <strong>{typedName(selected.source_patient_name)}</strong>
                 <small>{selected.modalities.join(', ') || 'Sin modalidad'} · {selected.description || 'Sin descripción'} · {when(selected)}{selected.source_patient_identifier ? ` · ID ${selected.source_patient_identifier}` : ''}</small>
               </div>
@@ -218,14 +218,14 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
               <h3>¿De quién es?</h3>
               {suggestionsError ? <div className="inline-notice error unassigned-undo"><span>{suggestionsError}</span><button className="secondary-action" onClick={() => setSuggestionsTry((n) => n + 1)}>Reintentar</button></div> :
                 suggestions === undefined ? <div className="dialog-state">Buscando pacientes parecidos…</div> :
-                  !suggestions.length ? <div className="dialog-state">No encontramos a nadie parecido. Búscalo abajo por nombre, PatientID o teléfono.</div> :
+                  !suggestions.length ? <div className="dialog-state">No encontramos a nadie parecido. Búscalo abajo por nombre, expediente o teléfono.</div> :
                     <div className="suggestion-list">{suggestions.map((item) => renderCard(item, false))}</div>}
 
               <div className="unassigned-search">
-                <label>¿No es ninguno? Busca al paciente<input className="dialog-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre y apellido, PatientID o teléfono" /></label>
+                <label>¿No es ninguno? Busca al paciente<input className="dialog-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre y apellido, expediente o teléfono" /></label>
                 {search.trim().length >= 2 && (searchError ? <div className="inline-notice error">{searchError}</div> :
                   results === undefined ? <div className="dialog-state">Buscando…</div> :
-                    !results.length ? <div className="dialog-state">Nadie con ese nombre, PatientID o teléfono. Revisa cómo se escribe; si de verdad es paciente nuevo, dalo de alta en Órdenes y regresa aquí.</div> :
+                    !results.length ? <div className="dialog-state">Nadie con ese nombre, expediente o teléfono. Revisa cómo se escribe. Si de verdad es paciente nuevo, dalo de alta en Órdenes y regresa aquí.</div> :
                       <div className="suggestion-list">{results.map((item) => renderCard(item, true))}</div>)}
               </div>
             </div>}

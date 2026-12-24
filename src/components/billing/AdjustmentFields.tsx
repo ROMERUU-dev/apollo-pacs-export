@@ -56,7 +56,7 @@ export function AdjustmentFields({ form, onChange }: { form: AdjustmentFormState
       <input type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => onChange({ ...form, amount: event.target.value })} placeholder="Ej. 200.00" />
     </label>}
 
-    {form.type === 'courtesy' && <p className="form-note">La cortesía anula el neto restante; el precio de referencia se conserva.</p>}
+    {form.type === 'courtesy' && <p className="form-note">La cortesía deja el total en cero.</p>}
 
     <label>Motivo{form.type === 'social_support' ? ' (obligatorio)' : ' (opcional)'}
       <textarea value={form.reason} onChange={(event) => onChange({ ...form, reason: event.target.value })} placeholder="Ej. Autorizado por dirección" />

@@ -21,14 +21,14 @@ export function ApplyAdjustmentDialog({ charge, onClose, onApplied }: {
       await onApplied('Ajuste aplicado.');
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible aplicar el ajuste.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo aplicar el ajuste.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="adjustment-dialog-title">
       <header>
-        <div><span className="panel-kicker">AJUSTE FINANCIERO</span><h2 id="adjustment-dialog-title">{charge.name_snapshot}</h2>
+        <div><span className="panel-kicker">Ajuste</span><h2 id="adjustment-dialog-title">{charge.name_snapshot}</h2>
           <p>Precio base ${charge.base_amount} · Neto actual ${charge.net_amount}</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>

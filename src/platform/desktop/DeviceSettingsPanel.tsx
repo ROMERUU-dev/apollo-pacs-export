@@ -8,27 +8,27 @@ import type { DesktopPlatform } from './types';
 type ActionState = 'idle' | 'pending' | 'accepted' | 'completed' | 'failed' | 'unknown';
 
 const actionLabel: Record<ActionState, string> = {
-  idle: '', pending: 'Enviando…', accepted: 'Trabajo aceptado; confirma la salida física.',
-  completed: 'Completado.', failed: 'Falló.', unknown: 'Resultado físico desconocido; no se reintentará automáticamente.',
+  idle: '', pending: 'Enviando…', accepted: 'Enviado. Revisa que haya salido el papel.',
+  completed: 'Completado.', failed: 'Falló.', unknown: 'No se sabe si imprimió. Revisa la impresora antes de repetir.',
 };
 
 function syntheticPrintDocument(profile: DeviceProfile) {
   const document = syntheticReceipt('voucher');
   document.reference = 'TEST-0001';
   document.issuedAt = new Date().toISOString();
-  document.header = { lines: ['PRUEBA DE IMPRESIÓN', 'Bridge: Connected'] };
+  document.header = { lines: ['PRUEBA DE IMPRESIÓN'] };
   document.facility = {
     name: 'BELSTREL PACS',
     ...(profile.ticket?.logoEnabled && profile.ticket.logo ? { logoReference: profile.ticket.logo.assetId } : {}),
   };
   delete document.customer;
-  document.lines = [{ description: 'Texto sintético á é í ó ú ñ Ñ', quantity: '1', unitAmount: money('MXN', '100.00'), total: money('MXN', '100.00') }];
+  document.lines = [{ description: 'Prueba de acentos á é í ó ú ñ Ñ', quantity: '1', unitAmount: money('MXN', '100.00'), total: money('MXN', '100.00') }];
   document.subtotal = money('MXN', '100.00');
   document.adjustments = [];
   document.total = money('MXN', '100.00');
   document.payments = [{ method: 'cash', label: 'Pago', amount: money('MXN', '100.00') }];
   document.change = money('MXN', '0.00');
-  document.footer = { lines: ['*** TICKET SINTÉTICO ***', '*** SIN VALIDEZ CLÍNICA ***'] };
+  document.footer = { lines: ['*** TICKET DE PRUEBA ***', '*** SIN VALIDEZ ***'] };
   delete document.qrReference;
   return document;
 }
@@ -54,7 +54,7 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
       setPrinters(nextPrinters);
       setError(undefined);
     } catch (value) {
-      setError(value instanceof Error ? value.message : 'No fue posible leer el perfil local.');
+      setError(value instanceof Error ? value.message : 'No se pudo leer la configuración de esta Mac.');
     }
   }, [platform]);
 
@@ -65,19 +65,19 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
   async function updateProfile(update: DeviceProfileUpdate) {
     if (!platform?.bridge) return;
     try { setProfile(await platform.bridge.updateDeviceProfile(update)); setError(undefined); }
-    catch (value) { setError(value instanceof Error ? value.message : 'No fue posible actualizar el perfil.'); }
+    catch (value) { setError(value instanceof Error ? value.message : 'No se pudo guardar la configuración.'); }
   }
 
   async function selectLogo() {
     if (!platform?.bridge) return;
     try { await platform.bridge.selectTicketLogo(); await load(); setError(undefined); }
-    catch (value) { setError(value instanceof Error ? value.message : 'No fue posible seleccionar el PNG.'); }
+    catch (value) { setError(value instanceof Error ? value.message : 'No se pudo seleccionar el PNG.'); }
   }
 
   async function removeLogo() {
     if (!platform?.bridge) return;
     try { await platform.bridge.removeTicketLogo(); await load(); setError(undefined); }
-    catch (value) { setError(value instanceof Error ? value.message : 'No fue posible eliminar el logo.'); }
+    catch (value) { setError(value instanceof Error ? value.message : 'No se pudo eliminar el logo.'); }
   }
 
   async function printSyntheticTicket() {
@@ -92,7 +92,7 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
       setPrintState(result.status);
     } catch (value) {
       setPrintState('failed');
-      setError(value instanceof Error ? value.message : 'Falló la impresión sintética.');
+      setError(value instanceof Error ? value.message : 'Falló la impresión de prueba.');
     }
   }
 
@@ -104,23 +104,23 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
       setDrawerState(result.status === 'pulse_sent' ? 'unknown' : result.status === 'opened' ? 'completed' : 'failed');
     } catch (value) {
       setDrawerState('failed');
-      setError(value instanceof Error ? value.message : 'Falló la prueba diagnóstica del cajón.');
+      setError(value instanceof Error ? value.message : 'Falló la prueba del cajón.');
     }
   }
 
   if (!platform || !platform.status.capabilities.deviceSettings) {
     return <article className="device-settings" data-available="false">
-      <div className="panel-kicker">DISPOSITIVO / TICKET</div>
-      <h3>Configuración nativa no disponible</h3>
-      <p>El navegador conserva su fallback de impresión y no controla cutter ni cajón.</p>
+      <div className="panel-kicker">Impresora de tickets</div>
+      <h3>Solo en la app de Mac</h3>
+      <p>Desde el navegador se imprime normal, sin corte ni cajón.</p>
     </article>;
   }
 
   return <article className="device-settings" data-available="true">
-    <div className="panel-kicker">DISPOSITIVO</div>
+    <div className="panel-kicker">Este equipo</div>
     <h3>Impresora y ticket</h3>
     {error && <div className="inline-notice error">{error}</div>}
-    {!profile ? <p>Cargando perfil local…</p> : <>
+    {!profile ? <p>Cargando…</p> : <>
       <label>Impresora
         <select aria-label="Impresora" value={profile.selectedPrinterId ?? ''} onChange={(event) => void updateProfile({ printerId: event.target.value })}>
           {!printers.length && <option value={profile.selectedPrinterId ?? ''}>Sin impresora Belstrel disponible</option>}
@@ -141,9 +141,9 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
       </div>
 
       <section className="ticket-logo-settings">
-        <div><div className="panel-kicker">TICKET / LOGO</div><h4>Logo PNG local</h4></div>
+        <div><div className="panel-kicker">Logo</div><h4>Logo del ticket</h4></div>
         {profile.ticket?.logo ? <>
-          <img className="ticket-logo-preview" src={profile.ticket.logo.previewURL} alt="Preview del logo del ticket" />
+          <img className="ticket-logo-preview" src={profile.ticket.logo.previewURL} alt="Vista previa del logo" />
           <dl>
             <div><dt>Nombre</dt><dd>{profile.ticket.logo.logicalName}</dd></div>
             <div><dt>Dimensiones</dt><dd>{profile.ticket.logo.width} × {profile.ticket.logo.height} px</dd></div>
@@ -166,10 +166,10 @@ export function DeviceSettingsPanel({ platform: suppliedPlatform }: { platform?:
       {printState !== 'idle' && <output className={`device-result ${printState}`}>{actionLabel[printState]}</output>}
 
       {profile.diagnosticDrawerEnabled && <section className="drawer-diagnostic">
-        <div className="panel-kicker">DIAGNÓSTICO LOCAL · DEBUG</div>
+        <div className="panel-kicker">Prueba del cajón</div>
         {!confirmDrawer
           ? <button onClick={() => setConfirmDrawer(true)}>Abrir cajón de prueba</button>
-          : <div className="device-actions"><button onClick={() => void openDiagnosticDrawer()}>Confirmar TEST OPEN DRAWER</button><button onClick={() => setConfirmDrawer(false)}>Cancelar</button></div>}
+          : <div className="device-actions"><button onClick={() => void openDiagnosticDrawer()}>Sí, abrir cajón</button><button onClick={() => setConfirmDrawer(false)}>Cancelar</button></div>}
         {drawerState !== 'idle' && <output className={`device-result ${drawerState}`}>{actionLabel[drawerState]}</output>}
       </section>}
     </>}

@@ -91,7 +91,7 @@ describe('ReceptionPage direct orders', () => {
     // Added on the spot from the patient form: the order form has to learn about it.
     const added = { id: 'm2', full_name: 'Dra. Nueva Pérez', kind: 'physician', is_active: true };
     api.createReferringPhysician.mockImplementation(async () => { api.referringPhysicians.mockResolvedValue([added]); return added; });
-    fireEvent.click(within(form).getByRole('button', { name: '＋ Médico nuevo' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Médico nuevo' }));
     const name = within(form).getByLabelText('Nombre del médico nuevo');
     fireEvent.change(name, { target: { value: 'Dra. Nueva Pérez' } });
     fireEvent.keyDown(name, { key: 'Enter' });
@@ -138,7 +138,7 @@ describe('ReceptionPage direct orders', () => {
     api.patientsByIds.mockResolvedValue([]);
     api.catalogComponents.mockResolvedValue({ c0: [{ id: 'k1', catalog_item_id: 'c0', sequence: 0, procedure_definition: { id: 'd1', code: 'MG', name: 'Mastografía', modality: 'MG', is_active: true } }] });
     render(<ReceptionPage />);
-    await screen.findByText(/compuesta · 1 procedimientos/);
+    await screen.findByText(/Paquete de 1/);
     expect(api.patientsByIds).toHaveBeenCalledTimes(1);
     expect(api.patientsByIds.mock.calls[0][0]).toHaveLength(80);
     expect(api.catalogComponents).toHaveBeenCalledTimes(1);
@@ -187,10 +187,10 @@ describe('ReceptionPage direct orders', () => {
   it('a possible duplicate shows the existing patients instead of failing and wiping the form', async () => {
     const existing = { id: 'p7', mrn: 'RPP007', first_name: 'Juan', last_name: 'Gómez', birth_date: '1975-01-02', sex: 'male' };
     const { ApiError } = await import('../api/client');
-    api.createPatient.mockRejectedValueOnce(new ApiError('Encontramos pacientes que podrían corresponder a la misma persona.', 409, { detail: { code: 'potential_duplicate', message: 'x', candidates: [existing] } }));
+    api.createPatient.mockRejectedValueOnce(new ApiError('Ya hay pacientes parecidos.', 409, { detail: { code: 'potential_duplicate', message: 'x', candidates: [existing] } }));
     const form = await fillNewPatient();
     fireEvent.click(within(form).getByRole('button', { name: 'Guardar paciente' }));
-    fireEvent.click(await within(form).findByRole('button', { name: /Usar existente/ }));
+    fireEvent.click(await within(form).findByRole('button', { name: /Usar este/ }));
     expect((document.querySelector('select[name="patient_id"]') as HTMLSelectElement).value).toBe('p7');
     // The typed data stays in the form (it used to be wiped on any error).
     expect((form.querySelector('input[name="last_name"]') as HTMLInputElement).value).toBe('Gómez');

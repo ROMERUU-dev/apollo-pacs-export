@@ -36,13 +36,13 @@ function ReceivableDetail({ receivable, onClose }: { receivable: PayerReceivable
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="receivable-detail-title">
       <header>
-        <div><span className="panel-kicker">CUENTA POR COBRAR</span><h2 id="receivable-detail-title">{money(receivable.original_amount)} {receivable.currency}</h2></div>
+        <div><span className="panel-kicker">Cuenta por cobrar</span><h2 id="receivable-detail-title">{money(receivable.original_amount)} {receivable.currency}</h2></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       <div className="charge-breakdown">
         <div className="charge-row"><span>Estado</span><b>{STATUS_LABELS[receivable.status] ?? receivable.status}</b></div>
         <div className="charge-row"><span>Fecha de servicio</span><b>{receivable.service_date}</b></div>
-        <div className="charge-row"><span>Tarifa snapshot</span><b>{money(receivable.original_amount)} {receivable.currency}</b></div>
+        <div className="charge-row"><span>Tarifa</span><b>{money(receivable.original_amount)} {receivable.currency}</b></div>
         <div className="charge-row"><span>Pagado</span><b>{money(receivable.paid_amount)}</b></div>
         <div className="charge-row charge-total"><span>Pendiente</span><b>{money(receivable.outstanding_amount)}</b></div>
       </div>
@@ -65,14 +65,14 @@ function ReceivablesTab({ payerId, onNotice }: { payerId: string; onNotice: (mes
       await load();
       await onNotice('Estado de la cuenta por cobrar actualizado.');
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'No fue posible cambiar el estado.');
+      window.alert(error instanceof Error ? error.message : 'No se pudo cambiar el estado.');
     }
   }
 
   return <div className="settings-tab-content">
     <SummaryDashboard payerId={payerId} />
     <div className="module-toolbar">
-      <h2>Receivables</h2>
+      <h2>Cuentas</h2>
       <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
         <option value="">Todos los estados</option>
         {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -128,7 +128,7 @@ function BatchesTab({ payerId, onNotice }: { payerId: string; onNotice: (message
   }
 
   return <div className="settings-tab-content">
-    <div className="module-toolbar"><h2>Lotes de presentación</h2><button className="primary-action" onClick={() => void createBatch()}>+ Nuevo lote</button></div>
+    <div className="module-toolbar"><h2>Lotes de presentación</h2><button className="primary-action" onClick={() => void createBatch()}>Nuevo lote</button></div>
     {!selected && <div className="component-list">
       {batches?.map((batch) => <div className="component-row" key={batch.id}>
         <span><b>{batch.batch_number}</b><small>{batch.status === 'draft' ? 'Borrador' : 'Presentado'}{batch.submitted_at ? ` · ${new Date(batch.submitted_at).toLocaleDateString('es-MX')}` : ''}</small></span>
@@ -137,7 +137,7 @@ function BatchesTab({ payerId, onNotice }: { payerId: string; onNotice: (message
       {batches?.length === 0 && <p className="dialog-state">Sin lotes todavía.</p>}
     </div>}
     {selected && <>
-      <button className="dialog-back" onClick={() => setSelected(undefined)}>‹ Volver a lotes</button>
+      <button className="dialog-back" onClick={() => setSelected(undefined)}>Volver a lotes</button>
       <div className="module-toolbar"><h2>Lote {selected.batch_number}</h2>
         {selected.status === 'draft' && <button className="primary-action" onClick={async () => {
           await operationsApi.submitBatch(selected.id);
@@ -151,10 +151,10 @@ function BatchesTab({ payerId, onNotice }: { payerId: string; onNotice: (message
         {lines?.map((receivable) => <div className="component-row" key={receivable.id}>
           <span><b>{money(receivable.original_amount)} {receivable.currency}</b><small>{receivable.service_date} · {STATUS_LABELS[receivable.status]}</small></span>
         </div>)}
-        {lines?.length === 0 && <p className="dialog-state">Sin receivables en este lote.</p>}
+        {lines?.length === 0 && <p className="dialog-state">Este lote está vacío.</p>}
       </div>
       {selected.status === 'draft' && draftReceivables && draftReceivables.length > 0 && <>
-        <p className="form-note">Receivables en borrador disponibles para agregar:</p>
+        <p className="form-note">Cuentas en borrador que puedes agregar:</p>
         <div className="component-list">
           {draftReceivables.filter((r) => !lines?.some((l) => l.id === r.id)).map((receivable) => <div className="component-row" key={receivable.id}>
             <span><b>{money(receivable.original_amount)}</b><small>{receivable.service_date}</small></span>
@@ -163,7 +163,7 @@ function BatchesTab({ payerId, onNotice }: { payerId: string; onNotice: (message
               const submissionLines = await operationsApi.submissionLines(selected.id);
               const receivables = await Promise.all(submissionLines.map((line) => operationsApi.payerReceivable(line.receivable_id)));
               setLines(receivables);
-              await onNotice('Receivable agregado al lote.');
+              await onNotice('Cuenta agregada al lote.');
             }}>Agregar</button>
           </div>)}
         </div>
@@ -197,11 +197,11 @@ function RemittancesTab({ payerId, onNotice }: { payerId: string; onNotice: (mes
     const remittance = await operationsApi.createRemittance({ payer_id: payerId, received_date: new Date().toISOString().slice(0, 10), total_amount: total });
     await load();
     await openRemittance(remittance);
-    await onNotice('Pago de dependencia registrado. Concilia contra las cuentas por cobrar.');
+    await onNotice('Pago registrado. Falta asignarlo a las cuentas.');
   }
 
   return <div className="settings-tab-content">
-    <div className="module-toolbar"><h2>Pagos de dependencias</h2><button className="primary-action" onClick={() => void createRemittanceHandler()}>+ Registrar pago</button></div>
+    <div className="module-toolbar"><h2>Pagos de dependencias</h2><button className="primary-action" onClick={() => void createRemittanceHandler()}>Registrar pago</button></div>
     {!selected && <div className="component-list">
       {remittances?.map((remittance) => <div className="component-row" key={remittance.id}>
         <span><b>{money(remittance.total_amount)} {remittance.currency}</b><small>{remittance.received_date}{remittance.external_reference ? ` · ${remittance.external_reference}` : ''}</small></span>
@@ -210,7 +210,7 @@ function RemittancesTab({ payerId, onNotice }: { payerId: string; onNotice: (mes
       {remittances?.length === 0 && <p className="dialog-state">Sin pagos registrados.</p>}
     </div>}
     {selected && <>
-      <button className="dialog-back" onClick={() => setSelected(undefined)}>‹ Volver a pagos</button>
+      <button className="dialog-back" onClick={() => setSelected(undefined)}>Volver a pagos</button>
       <div className="charge-breakdown">
         <div className="charge-row"><span>Monto total</span><b>{money(selected.remittance.total_amount)}</b></div>
         <div className="charge-row"><span>Asignado</span><b>{money(selected.allocated_amount)}</b></div>
@@ -228,7 +228,7 @@ function RemittancesTab({ payerId, onNotice }: { payerId: string; onNotice: (mes
               setAmount('');
               await onNotice('Asignación registrada.');
             } catch (error) {
-              window.alert(error instanceof Error ? error.message : 'No fue posible asignar.');
+              window.alert(error instanceof Error ? error.message : 'No se pudo asignar.');
             }
           }}>Asignar</button>
         </div>)}
@@ -258,8 +258,8 @@ function CampaignsTab({ onNotice }: { onNotice: (message: string) => Promise<voi
   }
 
   return <div className="settings-tab-content">
-    <div className="module-toolbar"><h2>Campañas / programas clínicos</h2><button className="primary-action" onClick={() => void createCampaignHandler()}>+ Nueva campaña</button></div>
-    <p className="form-note">Una campaña es independiente del pagador — nunca crea ajustes, tarifas ni cuentas por cobrar por sí sola.</p>
+    <div className="module-toolbar"><h2>Campañas / programas clínicos</h2><button className="primary-action" onClick={() => void createCampaignHandler()}>Nueva campaña</button></div>
+    <p className="form-note">Sirve para agrupar estudios. No cambia precios ni cobros.</p>
     <div className="component-list">
       {campaigns?.map((campaign) => <div className="component-row" key={campaign.id}>
         <span><b>{campaign.name}</b><small>{campaign.code} · {campaign.is_active ? 'Activa' : 'Inactiva'}</small></span>
@@ -279,8 +279,8 @@ export function ReceivablesPage() {
   async function afterAction(message: string) { setNotice(message); }
 
   return <div className="screen-page">
-    <div className="view-label">RECEPCIÓN / ADMINISTRACIÓN</div>
-    <div className="screen-heading"><div><h1 className="screen-title">Cuentas por cobrar</h1><p>Ledger de obligaciones de dependencias — separado de Caja y de los cobros al paciente.</p></div></div>
+    <div className="view-label">Recepción / administración</div>
+    <div className="screen-heading"><div><h1 className="screen-title">Cuentas por cobrar</h1><p>Lo que deben las dependencias.</p></div></div>
     {notice && <div className="inline-notice success">{notice}</div>}
 
     <div className="module-toolbar">

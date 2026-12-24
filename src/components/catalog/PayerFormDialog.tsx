@@ -29,15 +29,15 @@ export function PayerFormDialog({ payer, onClose, onSaved }: {
       }
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible guardar la dependencia.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar la dependencia.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="payer-dialog-title">
       <header>
-        <div><span className="panel-kicker">DEPENDENCIA / SUBROGADO</span><h2 id="payer-dialog-title">{isEdit ? payer!.name : 'Nueva dependencia'}</h2>
-          <p>Ej. ISSSTE, ISSSTESON, IMSS, Naval — sin lógica especial por nombre.</p></div>
+        <div><span className="panel-kicker">Dependencia</span><h2 id="payer-dialog-title">{isEdit ? payer!.name : 'Nueva dependencia'}</h2>
+          <p>Por ejemplo ISSSTE, ISSSTESON, IMSS o Marina.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

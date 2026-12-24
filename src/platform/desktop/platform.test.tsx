@@ -109,14 +109,14 @@ describe('DeviceStatusPanel', () => {
 
   it('renders browser status without native actions', () => {
     render(<DeviceStatusPanel status={browser} />);
-    expect(screen.getByRole('heading', { name: 'Browser' })).toBeVisible();
-    expect(screen.getByText('Unavailable')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Navegador' })).toBeVisible();
+    expect(screen.getByText('Sin conexión')).toBeVisible();
   });
 
   it('renders a connected macOS handshake', () => {
     render(<DeviceStatusPanel status={macos} />);
-    expect(screen.getByRole('heading', { name: 'macOS' })).toBeVisible();
-    expect(screen.getByText('Connected')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'App de Mac' })).toBeVisible();
+    expect(screen.getByText('Conectada')).toBeVisible();
     expect(screen.getByText('apollo-desktop-bridge v1')).toBeVisible();
   });
 
@@ -128,7 +128,7 @@ describe('DeviceStatusPanel', () => {
 
   it('updates from the central provider without exposing raw bridge data', async () => {
     render(<DesktopPlatformProvider factory={async () => ({ bridge: await createDesktopPlatform({ DEV: false }, {}).then((value) => value.bridge), status: macos })}><DeviceStatusPanel /></DesktopPlatformProvider>);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'macOS' })).toBeVisible());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'App de Mac' })).toBeVisible());
     expect(screen.queryByText(/requestId|raw JSON|custom command/i)).not.toBeInTheDocument();
   });
 });

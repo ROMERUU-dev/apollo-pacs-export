@@ -19,6 +19,7 @@
     "@apollo/bridge-contract": "file:vendor/apollo-desktop/m3m4-h1/apollo-bridge-contract-0.1.0.tgz",
     "@apollo/react-integration": "file:vendor/apollo-desktop/m3m4-h1/apollo-react-integration-0.2.0.tgz",
     "@apollo/receipt-core": "file:vendor/apollo-desktop/m3m4-h1/apollo-receipt-core-0.1.0.tgz",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "dompurify": "^3.4.16",
     "lucide-react": "^1.51.0",
     "qrcode": "^1.5.4",

@@ -49,7 +49,7 @@ const TEXTS = {
     ready: 'Tus resultados están listos', hello: 'Hola', study: 'Estudio de imagen', seeImages: 'Ver mis imágenes',
     viewerHint: 'Se abre el visor de imágenes. Puedes acercar, desplazarte y cambiar de serie con los dedos o el ratón.',
     report: 'Informe', signed: 'Firmado', inProgress: 'En proceso', signedOn: 'Firmado el',
-    reportPending: 'El médico radiólogo aún no firma tu informe. En cuanto esté listo lo verás aquí mismo, con este mismo enlace; no necesitas pedir otro.',
+    reportPending: 'El médico radiólogo aún no firma tu informe. En cuanto esté listo lo verás aquí mismo, con este mismo enlace. No necesitas pedir otro.',
     others: 'Otros estudios compartidos', reportSigned: 'Informe firmado', reportInProgress: 'Informe en proceso', see: 'Ver',
     session: 'Sesión activa', until: 'hasta las', sessionTail: 'Si se cierra, vuelve a abrir el enlace que recibiste por WhatsApp.',
   },
@@ -77,7 +77,7 @@ const TEXTS = {
     ready: 'Your results are ready', hello: 'Hello', study: 'Imaging study', seeImages: 'See my images',
     viewerHint: 'The image viewer opens. You can zoom, scroll and switch series with your fingers or the mouse.',
     report: 'Report', signed: 'Signed', inProgress: 'In progress', signedOn: 'Signed on',
-    reportPending: 'The radiologist has not signed your report yet. As soon as it is ready you will see it right here, with this same link; no need to request another.',
+    reportPending: 'The radiologist has not signed your report yet. As soon as it is ready you will see it right here, with this same link. You do not need to request another.',
     others: 'Other shared studies', reportSigned: 'Report signed', reportInProgress: 'Report in progress', see: 'View',
     session: 'Session active', until: 'until', sessionTail: 'If it closes, open the link you received on WhatsApp again.',
   },
@@ -212,7 +212,6 @@ export function PortalPage() {
 
   return (
     <div className="portal-root" style={themeVars} lang={lang}>
-      <div className="portal-bg" aria-hidden="true" />
       <div className="portal-frame">
         <header className="portal-header portal-rise" style={{ '--i': 0 } as CSSProperties}>
           {brand.logo_url && !logoFailed

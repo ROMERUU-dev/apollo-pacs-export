@@ -26,14 +26,14 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
   async function attachExisting(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const procedureDefinitionId = String(new FormData(event.currentTarget).get('procedure_definition_id') ?? '');
-    if (!procedureDefinitionId) { setError('Selecciona una definición de procedimiento.'); return; }
+    if (!procedureDefinitionId) { setError('Elige un procedimiento.'); return; }
     setBusy(true); setError('');
     try {
       await operationsApi.addCatalogComponent(item.id, { procedure_definition_id: procedureDefinitionId, sequence: nextSequence });
       await load();
-      await onSaved('Componente agregado a la Offering.');
+      await onSaved('Procedimiento agregado.');
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible agregar el componente.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo agregar el procedimiento.');
     } finally { setBusy(false); }
   }
 
@@ -49,9 +49,9 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
       const definition = await operationsApi.createProcedureDefinition({ code, name, modality });
       await operationsApi.addCatalogComponent(item.id, { procedure_definition_id: definition.id, sequence: nextSequence });
       await load();
-      await onSaved('Procedimiento creado y agregado a la Offering.');
+      await onSaved('Procedimiento creado y agregado.');
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible crear el procedimiento.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo crear el procedimiento.');
     } finally { setBusy(false); }
   }
 
@@ -60,9 +60,9 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
     try {
       await operationsApi.removeCatalogComponent(item.id, component.id);
       await load();
-      await onSaved('Componente retirado de la Offering.');
+      await onSaved('Procedimiento quitado.');
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible retirar el componente.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo quitar el procedimiento.');
     } finally { setBusy(false); }
   }
 
@@ -76,9 +76,9 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
       await operationsApi.reorderCatalogComponent(item.id, component.id, neighbor.sequence);
       await operationsApi.reorderCatalogComponent(item.id, neighbor.id, component.sequence);
       await load();
-      await onSaved('Orden de componentes actualizado.');
+      await onSaved('Orden actualizado.');
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible reordenar los componentes.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cambiar el orden.');
     } finally { setBusy(false); }
   }
 
@@ -87,15 +87,15 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="components-dialog-title">
       <header>
-        <div><span className="panel-kicker">OFFERING COMPUESTA</span><h2 id="components-dialog-title">{item.name}</h2>
-          <p>Cada componente se agenda como un procedimiento independiente, con su propio accession y horario.</p></div>
+        <div><span className="panel-kicker">Paquete</span><h2 id="components-dialog-title">{item.name}</h2>
+          <p>Cada procedimiento se agenda por separado, con su propio accession y horario.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}
 
       <div className="component-list">
-        {components === undefined && <p className="dialog-state">Cargando componentes…</p>}
-        {components?.length === 0 && <p className="dialog-state">Sin componentes: esta Offering agenda una sola modalidad ({item.modality ?? 'sin definir'}).</p>}
+        {components === undefined && <p className="dialog-state">Cargando…</p>}
+        {components?.length === 0 && <p className="dialog-state">No es paquete: se agenda como un solo estudio ({item.modality ?? 'sin definir'}).</p>}
         {components?.map((component, index) => <div className="component-row" key={component.id}>
           <span className="modality-chip">{component.procedure_definition.modality}</span>
           <span><b>{component.procedure_definition.name}</b><small>Secuencia {index + 1} · {component.procedure_definition.code}</small></span>
@@ -113,14 +113,14 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
       </nav>
 
       {mode === 'existing' && <form className="patient-form" onSubmit={attachExisting}>
-        <label>Definición de procedimiento
+        <label>Procedimiento
           <select name="procedure_definition_id" required defaultValue="">
-            <option value="" disabled>Selecciona una definición</option>
+            <option value="" disabled>Elige un procedimiento</option>
             {availableDefinitions.map((definition) => <option value={definition.id} key={definition.id}>{definition.name} · {definition.modality}</option>)}
           </select>
         </label>
-        {!availableDefinitions.length && <p className="form-note">No hay definiciones disponibles para agregar; crea una nueva.</p>}
-        <button className="primary-action" disabled={busy || !availableDefinitions.length}>Agregar componente</button>
+        {!availableDefinitions.length && <p className="form-note">No hay más procedimientos. Crea uno nuevo.</p>}
+        <button className="primary-action" disabled={busy || !availableDefinitions.length}>Agregar</button>
       </form>}
 
       {mode === 'new' && <form className="patient-form" onSubmit={createAndAttach}>
@@ -129,7 +129,7 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
           <label>Modalidad<select name="modality" defaultValue="DX"><option>DX</option><option>US</option><option>CT</option><option>MR</option><option>MG</option><option>PX</option><option>CR</option><option>PT</option><option>NM</option></select></label>
         </div>
         <label>Nombre del procedimiento<input name="name" required placeholder="Ej. Mastografía bilateral" /></label>
-        <p className="form-note">Se crea la definición clínica y se agrega como componente en un solo paso.</p>
+        <p className="form-note">Se guarda en Procedimientos y se agrega a este paquete.</p>
         <button className="primary-action" disabled={busy}>Crear y agregar</button>
       </form>}
     </section>

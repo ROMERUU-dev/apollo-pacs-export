@@ -108,7 +108,9 @@ export interface Campaign { id: string; code: string; name: string; valid_from: 
 export interface CampaignAttribution { id: string; campaign_id: string; order_id: string; attributed_by: string; attributed_at: string; notes?: string }
 export interface CampaignSummary { campaign_id: string; procedures_attributed: number; encounters_involved: number; completed_count: number; modalities: Record<string, number> }
 export interface ExchangeRate { id: string; mxn_per_usd: string; effective_at: string; created_by: string; is_active: boolean }
-export interface QuoteLine { id: string; name_snapshot: string; quantity: string; currency: Currency; unit_amount: string; mxn_per_usd?: string; line_total_mxn: string }
+export interface QuoteLine { id: string; name_snapshot: string; quantity: string; currency: Currency; unit_amount: string; mxn_per_usd?: string; line_total_mxn: string;
+  /** Price after discounts. null = the quote has no order yet, so it cannot be discounted. Absent on older APIs. */
+  net_mxn?: string | null }
 export interface Quote {
   id: string; patient_id?: string; status: string; total_mxn: string; created_at: string; lines: QuoteLine[];
   /** What Caja charges now: total minus cancelled studies (API PR 26). Absent on older APIs; null = needs a payer decision. */
@@ -141,7 +143,7 @@ export interface WorklistItem {
 
 async function required<T>(path: string, init?: Parameters<typeof apiRequest<T>>[1]): Promise<T> {
   const value = await apiRequest<T>(path, init);
-  if (value === undefined) throw new Error('Belstrel PACS devolvió una respuesta vacía.');
+  if (value === undefined) throw new Error('El servidor no respondió.');
   return value;
 }
 
@@ -256,6 +258,11 @@ export const operationsApi = {
   cashSessions: () => required<CashSession[]>('/cash/sessions'),
   cashMovements: (cashSessionId?: string) => required<CashMovement[]>(`/cash/movements${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
   payments: (cashSessionId?: string) => required<Payment[]>(`/cash/payments${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
+  /** Final price of each study. Sending the same prices again changes nothing. */
+  setQuoteLinePrices: (quoteId: string, prices: Record<string, string>) =>
+    required<Quote>(`/cash/quotes/${encodeURIComponent(quoteId)}/line-prices`, { method: 'PUT', json: {
+      lines: Object.entries(prices).map(([line_id, price_mxn]) => ({ line_id, price_mxn })),
+    } }),
   refundQuote: (cashSessionId: string, quoteId: string) =>
     required<CashMovement>('/cash/refunds', { method: 'POST', json: { cash_session_id: cashSessionId, quote_id: quoteId } }),
   createCashMovement: (cashSessionId: string, kind: 'deposit' | 'withdrawal', currency: Currency, amount: string) =>

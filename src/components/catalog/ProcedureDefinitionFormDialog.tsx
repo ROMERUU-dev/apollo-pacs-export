@@ -32,15 +32,15 @@ export function ProcedureDefinitionFormDialog({ definition, onClose, onSaved }: 
       }
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible guardar el procedimiento.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar el procedimiento.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="procedure-definition-dialog-title">
       <header>
-        <div><span className="panel-kicker">PROCEDIMIENTO CLÍNICO</span><h2 id="procedure-definition-dialog-title">{isEdit ? definition!.name : 'Nuevo procedimiento'}</h2>
-          <p>Unidad de ejecución clínica reutilizable — independiente de cómo se vende (Offering).</p></div>
+        <div><span className="panel-kicker">Procedimiento clínico</span><h2 id="procedure-definition-dialog-title">{isEdit ? definition!.name : 'Nuevo procedimiento'}</h2>
+          <p>El estudio como se hace en el equipo. El precio va en Estudios.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

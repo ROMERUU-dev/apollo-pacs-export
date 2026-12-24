@@ -5,6 +5,10 @@ import App from './App';
 import { CLINIC } from './brand';
 import { demoEnabled, installDemoServer } from './demo/mockServer';
 import { DesktopPlatformProvider } from './platform/desktop';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-700.css';
 import './app.css';
 
 if (demoEnabled()) installDemoServer();

@@ -37,7 +37,7 @@ export function TicketPreview({ value }: { value: TicketSettings }) {
       });
       setState('done'); setMessage('Enviado a la impresora de tickets.');
     } catch (error) {
-      setState('failed'); setMessage(error instanceof Error ? error.message : 'No fue posible imprimir.');
+      setState('failed'); setMessage(error instanceof Error ? error.message : 'No se pudo imprimir.');
     }
   }
 

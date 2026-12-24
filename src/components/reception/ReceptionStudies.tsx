@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import {
@@ -8,6 +9,7 @@ import { PdfPrintError, printApiPdf } from '../../lib/printPdf';
 import { StudyDeliveryDialog } from '../studies/StudyDeliveryDialog';
 import { studyHasPatient } from '../../domain/resultsDelivery';
 import { StudyThumb } from '../studies/StudyThumb';
+import { CLINIC_TIME_ZONE } from '../../lib/clinicTime';
 
 /**
  * Recepción · Estudios: buscar un estudio, ver sus imágenes (visor en modo consulta) e imprimir
@@ -27,14 +29,14 @@ function friendly(error: unknown, action: string): string {
     if (error.status >= 500) return `El servidor tuvo un problema al ${action}. Intenta de nuevo en un momento.`;
     return error.message || `No se pudo ${action}.`;
   }
-  return `Sin conexión con el servidor; no se pudo ${action}.`;
+  return `Sin conexión con el servidor, no se pudo ${action}.`;
 }
 
 function when(value?: string): string {
   if (!value) return 'Fecha no disponible';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: CLINIC_TIME_ZONE });
 }
 
 /** Sin paciente ligado (patient_id vacío) no hay a quién mandarle el enlace. */
@@ -96,7 +98,7 @@ export function ReceptionStudies() {
     try {
       const launch = await launchStudyViewer(study.id);
       const url = safeViewerUrl(launch.viewerUrl);
-      if (!url) throw new Error('El servidor devolvió una dirección de visor no válida.');
+      if (!url) throw new Error('No se pudo abrir el visor.');
       if (win && !win.closed) { win.location.href = url; win.focus(); } else window.open(url, RECEPTION_VIEWER_WINDOW);
     } catch (e) {
       win?.close();
@@ -112,7 +114,7 @@ export function ReceptionStudies() {
     setBusy(`report:${study.id}`);
     try {
       await printApiPdf(reportPdfUrl(study.studyInstanceUid), 'Este estudio aún no tiene reporte firmado.');
-      setNotice({ kind: 'ok', text: `Reporte de ${study.patientName} listo; elige la impresora.` });
+      setNotice({ kind: 'ok', text: `Reporte de ${study.patientName} listo. Elige la impresora.` });
     } catch (e) {
       setNotice({ kind: 'error', text: friendly(e, 'abrir el reporte') });
     } finally {
@@ -123,13 +125,13 @@ export function ReceptionStudies() {
   return (
     <section className="table-screen reception-studies">
       <div className="table-tools">
-        <div><h2>Estudios</h2><p>Ver imágenes, imprimir reportes firmados y entregar resultados (WhatsApp del paciente o QR). Las imágenes se imprimen desde el visor con Imprimir.</p></div>
+        <div><h2>Estudios</h2><p>Ver imágenes, imprimir reportes y entregar resultados.</p></div>
         <button className="secondary-action" onClick={() => void load()} disabled={loading}>Actualizar</button>
       </div>
       <form className="reception-studies__bar" onSubmit={submit}>
         <label className="studylist__search">
-          <span aria-hidden="true">⌕</span>
-          <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paciente, PatientID, estudio o accession" aria-label="Buscar estudio" />
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paciente, expediente, estudio o accession" aria-label="Buscar estudio" />
         </label>
         <div className="reception-studies__mods" role="group" aria-label="Modalidad">
           {MODALITIES.map((m) => (
@@ -154,7 +156,7 @@ export function ReceptionStudies() {
                   <strong>{study.patientName}</strong>
                 </div>
                 <span>{study.description}</span>
-                <small>{study.medicalRecordNumber ? `PatientID ${study.medicalRecordNumber} · ` : ''}{when(study.performedAt)}{study.instanceCount ? ` · ${study.instanceCount} imagen${study.instanceCount === 1 ? '' : 'es'}` : ''}</small>
+                <small>{study.medicalRecordNumber ? `Exp. ${study.medicalRecordNumber} · ` : ''}{when(study.performedAt)}{study.instanceCount ? ` · ${study.instanceCount} imagen${study.instanceCount === 1 ? '' : 'es'}` : ''}</small>
               </div>
               <span className={`reception-study__report ${signed ? 'is-signed' : ''}`}>{signed ? 'Reporte firmado' : 'Sin reporte firmado'}</span>
               <div className="reception-study__actions">

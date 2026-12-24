@@ -48,7 +48,7 @@ describe('ReferringPhysiciansDirectory', () => {
   it('rejects a short phone and a name already in the list', async () => {
     render(<ReferringPhysiciansDirectory />);
     await screen.findByText('Dr. Héctor Báez');
-    fireEvent.click(screen.getByRole('button', { name: '＋ Médico nuevo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Médico nuevo' }));
     fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: 'dra. baja ruiz' } });
     fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -87,7 +87,7 @@ describe('QuotePatientDialog referring physician', () => {
     fireEvent.click(screen.getByRole('button', { name: /Nuevo paciente/ }));
     const form = screen.getByRole('button', { name: 'Registrar y continuar' }).closest('form') as HTMLFormElement;
     expect(within(form).getByLabelText('Médico que refiere')).toBeTruthy();
-    expect(within(form).getByRole('button', { name: '＋ Médico nuevo' })).toBeTruthy();
+    expect(within(form).getByRole('button', { name: 'Médico nuevo' })).toBeTruthy();
   });
 
   it('does not quote an existing patient while the typed physician is unsaved', async () => {
@@ -95,12 +95,30 @@ describe('QuotePatientDialog referring physician', () => {
     const onSelect = vi.fn();
     render(<Host onSelect={onSelect} text="Dr. Pendiente" />);
     fireEvent.click(screen.getByRole('button', { name: /Paciente existente/ }));
-    fireEvent.change(screen.getByPlaceholderText(/PatientID o teléfono/), { target: { value: 'Ana' } });
+    fireEvent.change(screen.getByPlaceholderText(/expediente o teléfono/), { target: { value: 'Ana' } });
     fireEvent.click(await screen.findByRole('button', { name: /Ana López/ }));
     expect(await screen.findByText(/«Dr. Pendiente» no está guardado/)).toBeTruthy();
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Médico que refiere'), { target: { value: 'Dr. Héctor Báez' } });
     fireEvent.click(screen.getByRole('button', { name: /Ana López/ }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('m1'));
+  });
+
+  it('asks for the patient first and keeps the physician behind a button', async () => {
+    api.patients.mockResolvedValue([ana]);
+    const onSelect = vi.fn();
+    render(<Host onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: /Paciente existente/ }));
+    expect(screen.queryByLabelText('Médico que refiere')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar médico' }));
+    await waitFor(() => expect(document.querySelectorAll('datalist option').length).toBe(2));
+    fireEvent.change(screen.getByLabelText('Médico que refiere'), { target: { value: 'Dr. Héctor Báez' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    expect(screen.getByText('Dr. Héctor Báez')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar' }));
+    expect(screen.getByRole('button', { name: 'Agregar médico' })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/expediente o teléfono/), { target: { value: 'Ana' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Ana López/ }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith(''));
   });
 });

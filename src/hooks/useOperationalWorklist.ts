@@ -17,7 +17,7 @@ export function useOperationalWorklist(pollMs = 15_000) {
       setItems(await operationsApi.operationalWorklist(from, to));
       setError(undefined);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible cargar la worklist.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cargar la worklist.');
     } finally { setLoading(false); }
   }, []);
   useEffect(() => {

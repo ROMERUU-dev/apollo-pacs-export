@@ -6,15 +6,15 @@ import { OfferingComponentsDialog } from '../components/reception';
 type Tab = 'offerings' | 'procedures' | 'composition' | 'prices' | 'payers' | 'institutions';
 
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'offerings', label: 'Estudios / Offerings' },
+  { id: 'offerings', label: 'Estudios' },
   { id: 'procedures', label: 'Procedimientos' },
-  { id: 'composition', label: 'Composición' },
+  { id: 'composition', label: 'Paquetes' },
   { id: 'prices', label: 'Precios' },
   { id: 'payers', label: 'Subrogados' },
   { id: 'institutions', label: 'Instituciones' },
 ];
 
-const ELIGIBILITY_LABELS: Record<string, string> = { eligible: '✓ Elegible', ineligible: '✕ No elegible' };
+const ELIGIBILITY_LABELS: Record<string, string> = { eligible: 'Elegible', ineligible: 'No elegible' };
 
 function PayerTariffMatrix({ definition, onNotice }: { definition: ProcedureDefinition; onNotice: (message: string) => Promise<void> }) {
   const [rows, setRows] = useState<ProcedureTariffMatrixRow[]>();
@@ -34,7 +34,7 @@ function PayerTariffMatrix({ definition, onNotice }: { definition: ProcedureDefi
       {rows.map((row) => <div className="tariff-matrix-row" key={`${row.payer_id}-${row.contract_id}`}>
         <span>{row.payer_name}</span>
         <span>{row.contract_name ?? '—'}</span>
-        <span>{row.tariff ? ELIGIBILITY_LABELS[row.tariff.eligibility] : '? No configurado'}</span>
+        <span>{row.tariff ? ELIGIBILITY_LABELS[row.tariff.eligibility] : 'No configurado'}</span>
         <span>{row.tariff?.eligibility === 'eligible' ? `$${row.tariff.tariff_amount} ${row.tariff.currency}` : '—'}</span>
         <span>{row.tariff?.external_code ?? '—'}</span>
         <span>{row.tariff ? `${row.tariff.valid_from}${row.tariff.valid_to ? ` – ${row.tariff.valid_to}` : ''}` : '—'}</span>
@@ -68,7 +68,7 @@ function PriceRow({ item, onSaved }: { item: CatalogItem; onSaved: (message: str
       await onSaved(`Precio de "${item.name}" actualizado.`);
       setEditing(false);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible actualizar el precio.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo actualizar el precio.');
     } finally { setBusy(false); }
   }
 
@@ -133,9 +133,9 @@ export function CatalogSettingsPage() {
         code: item.code, name: item.name, modality: item.modality ?? null, description: item.description ?? null,
         amount: item.amount, currency: item.currency, is_active: !item.is_active,
       });
-      await afterSave(`Offering "${item.name}" ${item.is_active ? 'desactivada' : 'activada'}.`);
+      await afterSave(`${item.name}: ${item.is_active ? 'desactivado' : 'activado'}.`);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible cambiar el estado.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cambiar el estado.');
     }
   }
 
@@ -147,7 +147,7 @@ export function CatalogSettingsPage() {
       });
       await afterSave(`Procedimiento "${definition.name}" ${definition.is_active ? 'desactivado' : 'activado'}.`);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible cambiar el estado.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cambiar el estado.');
     }
   }
 
@@ -157,7 +157,7 @@ export function CatalogSettingsPage() {
       setNotice(`Dependencia "${payer.name}" ${payer.is_active ? 'desactivada' : 'activada'}.`);
       await loadPayers();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible cambiar el estado.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cambiar el estado.');
     }
   }
 
@@ -170,13 +170,13 @@ export function CatalogSettingsPage() {
       setNotice(`Convenio "${contract.name}" ${contract.is_active ? 'desactivado' : 'activado'}.`);
       if (selectedPayer) await loadContracts(selectedPayer.id);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible cambiar el estado.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cambiar el estado.');
     }
   }
 
   return <div className="screen-page">
-    <div className="view-label">CONFIGURACIÓN</div>
-    <div className="screen-heading"><div><h1 className="screen-title">Catálogo clínico</h1><p>Offerings comerciales, procedimientos clínicos, composición y precio base.</p></div></div>
+    <div className="view-label">Configuración</div>
+    <div className="screen-heading"><div><h1 className="screen-title">Catálogo clínico</h1><p>Estudios, procedimientos, paquetes y precios.</p></div></div>
     {notice && <div className="inline-notice success">{notice}</div>}
     {error && <div className="inline-notice error">{error}</div>}
 
@@ -186,17 +186,17 @@ export function CatalogSettingsPage() {
 
     <section className="module-shell settings-panel">
       {tab === 'offerings' && <div className="settings-tab-content">
-        <div className="module-toolbar"><h2>Offerings</h2><button className="primary-action" onClick={() => setCatalogForm('new')}>+ Nueva Offering</button></div>
+        <div className="module-toolbar"><h2>Estudios</h2><button className="primary-action" onClick={() => setCatalogForm('new')}>Nuevo estudio</button></div>
         {catalog === undefined && <p className="dialog-state">Cargando…</p>}
         <div className="component-list">
           {catalog?.map((item) => {
             const componentCount = components[item.id]?.length ?? 0;
             return <div className="component-row offering-row" key={item.id}>
               <span className="modality-chip">{item.modality ?? (componentCount ? 'Compuesta' : '—')}</span>
-              <span><b>{item.name}</b><small>{item.code} · {item.amount} {item.currency} · {componentCount ? `${componentCount} procedimientos` : 'un solo procedimiento'} · {item.is_active ? 'Activa' : 'Inactiva'}</small></span>
+              <span><b>{item.name}</b><small>{item.code} · {item.amount} {item.currency} · {componentCount ? `${componentCount} procedimientos` : 'un solo procedimiento'} · {item.is_active ? 'Activo' : 'Inactivo'}</small></span>
               <span className="component-row-actions">
                 <button className="row-action" onClick={() => setCatalogForm(item)}>Editar</button>
-                <button className="row-action" onClick={() => setManagedComposition(item)}>Composición</button>
+                <button className="row-action" onClick={() => setManagedComposition(item)}>Ver procedimientos</button>
                 <button className="row-action" onClick={() => void toggleActive(item)}>{item.is_active ? 'Desactivar' : 'Activar'}</button>
               </span>
             </div>;
@@ -205,7 +205,7 @@ export function CatalogSettingsPage() {
       </div>}
 
       {tab === 'procedures' && <div className="settings-tab-content">
-        <div className="module-toolbar"><h2>Biblioteca de procedimientos</h2><button className="primary-action" onClick={() => setDefinitionForm('new')}>+ Nuevo procedimiento</button></div>
+        <div className="module-toolbar"><h2>Biblioteca de procedimientos</h2><button className="primary-action" onClick={() => setDefinitionForm('new')}>Nuevo procedimiento</button></div>
         {definitions === undefined && <p className="dialog-state">Cargando…</p>}
         {definitions?.length === 0 && <p className="dialog-state">Aún no hay procedimientos clínicos configurados.</p>}
         <div className="component-list">
@@ -221,15 +221,15 @@ export function CatalogSettingsPage() {
       </div>}
 
       {tab === 'composition' && <div className="settings-tab-content">
-        <div className="module-toolbar"><h2>Composición de Offerings</h2></div>
-        <p className="form-note">Selecciona una Offering para ver o editar sus componentes clínicos.</p>
+        <div className="module-toolbar"><h2>Paquetes</h2></div>
+        <p className="form-note">Elige un estudio para ver qué procedimientos incluye.</p>
         <div className="component-list">
           {catalog?.map((item) => {
             const componentCount = components[item.id]?.length ?? 0;
             return <div className="component-row" key={item.id}>
               <span className="modality-chip">{componentCount || '1'}</span>
-              <span><b>{item.name}</b><small>{componentCount ? `${componentCount} procedimientos` : 'Offering simple, un solo procedimiento'}</small></span>
-              <button className="row-action" onClick={() => setManagedComposition(item)}>Ver composición</button>
+              <span><b>{item.name}</b><small>{componentCount ? `${componentCount} procedimientos` : 'Un solo procedimiento'}</small></span>
+              <button className="row-action" onClick={() => setManagedComposition(item)}>Ver procedimientos</button>
             </div>;
           })}
         </div>
@@ -237,7 +237,7 @@ export function CatalogSettingsPage() {
 
       {tab === 'prices' && <div className="settings-tab-content">
         <div className="module-toolbar"><h2>Precio base</h2></div>
-        <p className="form-note">Solo precio base particular — descuentos, cortesías y tarifas de asegurador se configuran en otro lote.</p>
+        <p className="form-note">Precio para pacientes particulares.</p>
         <div className="component-list">
           {catalog?.map((item) => <PriceRow key={item.id} item={item} onSaved={afterSave} />)}
         </div>
@@ -262,12 +262,12 @@ export function CatalogSettingsPage() {
           </div>
         </>}
         {payerSubTab === 'procedures' && tariffProcedure && <>
-          <button className="dialog-back" onClick={() => setTariffProcedure(undefined)}>‹ Volver a procedimientos</button>
+          <button className="dialog-back" onClick={() => setTariffProcedure(undefined)}>Volver a procedimientos</button>
           <PayerTariffMatrix definition={tariffProcedure} onNotice={async (message) => setNotice(message)} />
         </>}
 
         {payerSubTab === 'payers' && !selectedPayer && <>
-          <div className="module-toolbar"><h2>Dependencias</h2><button className="primary-action" onClick={() => setPayerForm('new')}>+ Nueva dependencia</button></div>
+          <div className="module-toolbar"><h2>Dependencias</h2><button className="primary-action" onClick={() => setPayerForm('new')}>Nueva dependencia</button></div>
           <div className="component-list">
             {payers?.map((payer) => <div className="component-row" key={payer.id}>
               <span><b>{payer.name}</b><small>{payer.code} · {payer.is_active ? 'Activa' : 'Inactiva'}</small></span>
@@ -280,8 +280,8 @@ export function CatalogSettingsPage() {
           </div>
         </>}
         {payerSubTab === 'payers' && selectedPayer && <>
-          <button className="dialog-back" onClick={() => setSelectedPayer(undefined)}>‹ Volver a dependencias</button>
-          <div className="module-toolbar"><h2>Convenios — {selectedPayer.name}</h2><button className="primary-action" onClick={() => setContractForm('new')}>+ Nuevo convenio</button></div>
+          <button className="dialog-back" onClick={() => setSelectedPayer(undefined)}>Volver a dependencias</button>
+          <div className="module-toolbar"><h2>Convenios de {selectedPayer.name}</h2><button className="primary-action" onClick={() => setContractForm('new')}>Nuevo convenio</button></div>
           <div className="component-list">
             {contracts?.map((contract) => <div className="component-row" key={contract.id}>
               <span><b>{contract.name}</b><small>{contract.valid_from}{contract.valid_to ? ` – ${contract.valid_to}` : ' (sin fecha de término)'} · {contract.is_active ? 'Activo' : 'Inactivo'}</small></span>

@@ -98,6 +98,6 @@ export async function launchStudyViewer(studyId: string): Promise<ViewerLaunchRe
     apiConfig.studiesPath + '/' + encodeURIComponent(studyId) + '/viewer-launch',
     { method: 'POST', timeoutMs: STUDIES_TIMEOUT_MS },
   );
-  if (!payload?.viewer_url) throw new Error('Belstrel PACS no devolvió una URL de visor.');
+  if (!payload?.viewer_url) throw new Error('No se pudo abrir el visor.');
   return { viewerUrl: payload.viewer_url };
 }

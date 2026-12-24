@@ -32,7 +32,7 @@ export function ResolveFinancialReviewDialog({ order, onClose, onResolved }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected) { setError('Selecciona la Offering que representa el precio de referencia.'); return; }
+    if (!selected) { setError('Elige el estudio del que se toma el precio.'); return; }
     let adjustment;
     if (applyAdjustment) {
       const parsed = adjustmentFormToRequest(form);
@@ -45,23 +45,23 @@ export function ResolveFinancialReviewDialog({ order, onClose, onResolved }: {
       await onResolved(charge);
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible resolver la revisión financiera.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo asignar el precio.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="resolve-review-dialog-title">
       <header>
-        <div><span className="panel-kicker">RESOLVER REVISIÓN FINANCIERA</span><h2 id="resolve-review-dialog-title">{order.description ?? 'Estudio'}</h2>
-          <p>Accession {order.accession_number} · Pendiente de revisión</p></div>
+        <div><span className="panel-kicker">Asignar precio</span><h2 id="resolve-review-dialog-title">{order.description ?? 'Estudio'}</h2>
+          <p>Accession {order.accession_number} · Sin precio</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}
 
       <form className="patient-form" onSubmit={submit}>
         {!selected && <>
-          <label>Offering de referencia
-            <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar Offering…" />
+          <label>Tomar el precio de
+            <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar estudio…" />
           </label>
           {loadError && <p className="dialog-state error">{loadError}</p>}
           {!loadError && offerings === undefined && <p className="dialog-state">Cargando…</p>}
@@ -80,12 +80,12 @@ export function ResolveFinancialReviewDialog({ order, onClose, onResolved }: {
 
         {selected && <label className="checkbox-row">
           <input type="checkbox" checked={applyAdjustment} onChange={(event) => setApplyAdjustment(event.target.checked)} />
-          Aplicar un ajuste (descuento, cortesía o apoyo social) — si no, se resuelve como particular.
+          Aplicar descuento, cortesía o apoyo social
         </label>}
 
         {selected && applyAdjustment && <AdjustmentFields form={form} onChange={setForm} />}
 
-        {selected && <button className="primary-action" disabled={busy}>{busy ? 'Resolviendo…' : 'Resolver'}</button>}
+        {selected && <button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : 'Asignar precio'}</button>}
       </form>
     </section>
   </div>;

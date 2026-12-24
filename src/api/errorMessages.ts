@@ -56,9 +56,15 @@ const KNOWN_MESSAGES: Array<[string, string]> = [
   ['An open cash session is required.', 'Primero abre la caja en Apertura / Cierre.'],
   ['A cash session is already open.', 'Ya hay una caja abierta. Actualiza la pantalla.'],
   ['Cash session is already closed.', 'Esta caja ya estaba cerrada. Actualiza la pantalla.'],
-  ['Cancelled quotes cannot be paid.', 'Esa cotización está cancelada; no se puede cobrar.'],
+  ['Cancelled quotes cannot be paid.', 'Esa cotización está cancelada. No se puede cobrar.'],
+  ['Paid or cancelled quotes cannot be discounted.', 'Esa cotización ya está pagada o cancelada.'],
+  ['The quote must be scheduled before it can be discounted.', 'Primero agenda la orden para poder dar descuento.'],
+  ['A cancelled study cannot be discounted.', 'Uno de los estudios se canceló. Actualiza la pantalla.'],
+  ['A study covered by a payer cannot be discounted.', 'Ese estudio lo cubre una institución. No lleva descuento en Caja.'],
+  ['The price cannot be higher than', 'El precio no puede pasar del precio de lista.'],
+  ['The price cannot be lower than what was already paid.', 'El paciente ya abonó más que eso.'],
   ['Quote is already paid.', 'Esa cotización ya está pagada.'],
-  ['Quote is fully covered by payer resolutions', 'La aseguradora cubre todo; no hay saldo del paciente.'],
+  ['Quote is fully covered by payer resolutions', 'La aseguradora cubre todo. No hay saldo del paciente.'],
   ['No active USD exchange rate is configured.', 'Falta el tipo de cambio. Captúralo en Configuración.'],
   ['This Idempotency-Key was already used', 'El cobro ya se estaba registrando. Actualiza la pantalla antes de intentarlo otra vez.'],
   ['Completed or cancelled orders cannot be cancelled.', 'La orden ya estaba completada o cancelada.'],
@@ -66,7 +72,7 @@ const KNOWN_MESSAGES: Array<[string, string]> = [
   ['Birth date cannot be in the future.', 'La fecha de nacimiento no puede ser futura.'],
   ['A patient is required before scheduling.', 'Asocia un paciente antes de agendar.'],
   ['The quote was already scheduled or a slot conflicted.', 'Ese horario ya se ocupó o la cotización ya estaba agendada. Actualiza e intenta otra vez.'],
-  ['Quote was only partially scheduled', 'La cotización quedó agendada a medias; revisa la Worklist.'],
+  ['Quote was only partially scheduled', 'La cotización quedó agendada a medias. Revisa la Worklist.'],
   ['Catalog code already exists.', 'Ya existe un estudio con ese código.'],
   ['Procedure definition code already exists.', 'Ya existe un procedimiento con ese código.'],
   ['One or more active catalog items were not found.', 'Uno de los estudios ya no está activo en el catálogo. Actualiza la pantalla.'],
@@ -75,7 +81,7 @@ const KNOWN_MESSAGES: Array<[string, string]> = [
   ['Order not found.', 'No se encontró la orden. Actualiza la pantalla.'],
   ['Quote not found.', 'No se encontró la cotización. Actualiza la pantalla.'],
   ['Paid quotes are immutable.', 'Una cotización pagada ya no se puede cambiar.'],
-  ['An amendment reason is required after finalization.', 'El reporte ya estaba firmado; escribe el motivo del cambio.'],
+  ['An amendment reason is required after finalization.', 'El reporte ya estaba firmado. Escribe el motivo del cambio.'],
   ['Report version is stale', 'El reporte cambió en otra ventana. Recarga para ver la versión actual.'],
 ];
 
@@ -144,6 +150,6 @@ export function statusMessage(status: number): string {
   if (status === 404) return 'No se encontró. Actualiza la pantalla.';
   if (status === 409) return 'Alguien más cambió esto. Actualiza la pantalla e intenta otra vez.';
   if (status === 502 || status === 503 || status === 504) return 'El servidor no respondió. Intenta otra vez en un momento.';
-  if (status >= 500) return 'Error del servidor. Intenta otra vez; si sigue, avisa a sistemas.';
+  if (status >= 500) return 'Error del servidor. Intenta otra vez. Si sigue, avisa a sistemas.';
   return `Error ${status}.`;
 }

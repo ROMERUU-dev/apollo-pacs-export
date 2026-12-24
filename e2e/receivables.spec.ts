@@ -98,7 +98,7 @@ test('Lote F3: dashboard, lote de presentación, pago de dependencia y conciliac
   // Select payer and go to batches.
   await page.locator('select').first().selectOption('payer-1');
   await page.getByRole('button', { name: 'Lotes de presentación' }).click();
-  await page.getByRole('button', { name: '+ Nuevo lote' }).click();
+  await page.getByRole('button', { name: 'Nuevo lote' }).click();
   await expect(page.getByText(/SUB-ISSSTESON/)).toBeVisible();
   await page.getByRole('button', { name: 'Agregar' }).click();
   await page.getByRole('button', { name: 'Presentar lote' }).click();
@@ -111,7 +111,7 @@ test('Lote F3: dashboard, lote de presentación, pago de dependencia y conciliac
 
   await page.getByRole('button', { name: 'Pagos de dependencias' }).click();
   page.once('dialog', (dialog) => dialog.accept('750.00'));
-  await page.getByRole('button', { name: '+ Registrar pago' }).click();
+  await page.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(page.getByText('Sin asignar')).toBeVisible();
   await page.locator('input[type="number"]').first().fill('750');
   await page.getByRole('button', { name: 'Asignar' }).click();
@@ -122,11 +122,11 @@ test('Lote F3: dashboard, lote de presentación, pago de dependencia y conciliac
 test('Lote F3: campañas son independientes del pagador y no implican dinero (Caso D)', async ({ page }) => {
   await page.goto('/cuentas-por-cobrar');
   await page.getByRole('button', { name: 'Campañas' }).click();
-  await expect(page.getByText('nunca crea ajustes')).toBeVisible();
+  await expect(page.getByText('No cambia precios ni cobros')).toBeVisible();
 
   const prompts = ['MAMA2026', 'Campaña de Mama 2026'];
   page.on('dialog', (dialog) => { void dialog.accept(prompts.shift() ?? ''); });
-  await page.getByRole('button', { name: '+ Nueva campaña' }).click();
+  await page.getByRole('button', { name: 'Nueva campaña' }).click();
   await expect(page.getByText('Campaña creada.')).toBeVisible();
   await expect(page.getByText('Campaña de Mama 2026')).toBeVisible();
 });

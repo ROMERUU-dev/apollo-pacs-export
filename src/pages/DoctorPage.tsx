@@ -9,9 +9,10 @@ import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
 import { StudyDeliveryDialog } from '../components/studies/StudyDeliveryDialog';
 import { studyHasPatient } from '../domain/resultsDelivery';
+import { clinicTimeLabel } from '../lib/clinicTime';
 import {
   closeViewerWindow,
-  openViewerWindow,
+  openStudyViewerWindow,
   resolveViewerPlacement,
   screensApiAvailable,
   screensPermission,
@@ -52,16 +53,6 @@ const FILM_MODALITIES = new Set(['DX', 'CR', 'DR', 'MG', 'PX', 'IO']);
 /** DICOM person name ("CASTRO MUÑOZ^ADILENE^^^") as read by people: "CASTRO MUÑOZ ADILENE". */
 export function displayName(raw?: string): string {
   return (raw || '').split('^').map((p) => p.trim()).filter(Boolean).join(' ') || 'Paciente sin nombre';
-}
-
-function timeLabel(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  const hm = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-  return sameDay ? hm : `${d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} ${hm}`;
 }
 
 /**
@@ -174,20 +165,25 @@ export function DoctorPage() {
 
   // Abrir la ventana del visor de forma síncrona (para que el bloqueador la permita) y luego
   // apuntarla al visor con el id del estudio para el panel de reporte.
-  // Al firmar el reporte se cierra solo la ventana del visor; la lista se queda abierta.
-  const signWatch = useRef(0);
-  useEffect(() => () => { signWatch.current += 1; }, []);
+  // Al firmar el reporte se cierra solo la ventana del visor. La lista se queda abierta.
+  // One watch per open study: when its report gets signed, only that study's viewer closes.
+  const signWatches = useRef(new Map<string, number>());
+  const watchSeq = useRef(0);
+  useEffect(() => () => { signWatches.current.clear(); }, []);
   function closeViewerWhenSigned(studyId: string) {
-    const watch = ++signWatch.current;
+    const watch = ++watchSeq.current;
+    signWatches.current.set(studyId, watch);
     let before: string | undefined;
+    const alive = () => signWatches.current.get(studyId) === watch && viewerWindowIsOpen(studyId);
     const check = async () => {
-      if (watch !== signWatch.current || !viewerWindowIsOpen()) return;
+      if (!alive()) return;
       try {
         const mark = signatureMark(await operationsApi.report(studyId));
-        if (watch !== signWatch.current) return;
+        if (!alive()) return;
         if (before === undefined) before = mark;
         else if (mark && mark !== before) {
-          if (closeViewerWindow()) setNotice('Reporte firmado. Se cerró el visor; la lista sigue abierta.');
+          signWatches.current.delete(studyId);
+          if (closeViewerWindow(studyId)) setNotice('Reporte firmado. Se cerró ese estudio. Los demás siguen abiertos.');
           void refresh();
           return;
         }
@@ -198,17 +194,23 @@ export function DoctorPage() {
   }
 
   function openViewer(study: StudySummary) {
-    const win = openViewerWindow(placement);
-    if (!win) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
+    const opened = openStudyViewerWindow(study.id, placement);
+    if (!opened) { setError('No se pudo abrir el visor. Permite las ventanas emergentes para este sitio.'); return; }
+    // Already open (left ready by the technician): just bring it forward, never reload it.
+    if (opened.reused) {
+      if (!signWatches.current.has(study.id)) closeViewerWhenSigned(study.id);
+      return;
+    }
+    const { win } = opened;
     launchStudyViewer(study.id)
       .then((value) => {
         const url = safeViewerUrl(value.viewerUrl);
-        if (!url) throw new Error('Belstrel PACS devolvió una URL de visor no segura.');
+        if (!url) throw new Error('No se pudo abrir el visor.');
         const sep = url.includes('?') ? '&' : '?';
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
         closeViewerWhenSigned(study.id);
       })
-      .catch((e) => { setError((e as Error).message); });
+      .catch((e) => { closeViewerWindow(study.id); setError((e as Error).message); });
   }
   function openStudy(study: StudySummary) {
     setNotice(undefined);
@@ -231,8 +233,8 @@ export function DoctorPage() {
   const canPrintFilm = (s: StudySummary) => !!printer?.enabled && s.viewerAvailable && FILM_MODALITIES.has((s.modality || '').toUpperCase());
 
   return <div className="screen-page doctor-page">
-    <div className="view-label">LISTA DE ESTUDIOS</div>
-    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Se actualiza sola. Abre un estudio para verlo y reportarlo en el visor.</p></div></div>
+    <div className="view-label">Lista de estudios</div>
+    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Se actualiza sola.</p></div></div>
     <section className="module-shell studylist">
       <div className="studylist__bar">
         <span className="studylist__search">
@@ -269,10 +271,10 @@ export function DoctorPage() {
               {isFresh && <i className="studylist__new">Nuevo</i>}
               <span className={`studylist__meta${growing[study.id] ? ' is-growing' : ''}`}>
                 {study.instanceCount} img{growing[study.id] ? ' · llegando' : ''}
-                {study.performedAt ? <em>{timeLabel(study.performedAt)}</em> : null}
+                {study.performedAt ? <em>{clinicTimeLabel(study.performedAt)}</em> : null}
               </span>
               {study.status === 'error' && <i className="urgent-chip">Urgente</i>}
-              {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir ↗</i>}
+              {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir</i>}
             </button>
             {film && (
               <button type="button" className="studylist__print" onClick={() => setPrinting(study)} title="Imprimir placa" aria-label={`Imprimir placa de ${study.description || 'estudio'}`}>
@@ -297,7 +299,7 @@ export function DoctorPage() {
       {notice && <div className="inline-notice doctor-error">{notice}</div>}
       {error && <div className="inline-notice error doctor-error">{error}</div>}
     </section>
-    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${timeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
+    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${clinicTimeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
     {printing && <FilmPrintDialog study={printing} printer={printer} onClose={() => setPrinting(undefined)} />}
   </div>;
 }

@@ -35,7 +35,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
     html:
       '<p><b>TÉCNICA:</b> Mastografía digital bilateral, proyecciones CC y MLO.</p>' +
       '<p><b>HALLAZGOS:</b></p>' +
-      '<ul><li>Composición mamaria: ___</li><li>Masas: ninguna.</li>' +
+      '<ul><li>Paquetes mamaria: ___</li><li>Masas: ninguna.</li>' +
       '<li>Calcificaciones: ninguna sospechosa.</li><li>Asimetrías / distorsión: ninguna.</li></ul>' +
       '<p><b>IMPRESIÓN:</b> BI-RADS ___.</p>',
   },

@@ -26,15 +26,15 @@ export function OverridePayerResolutionDialog({ order, onClose, onOverridden }: 
       await onOverridden(resolution);
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible registrar la excepción autorizada.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo registrar la excepción autorizada.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="override-dialog-title">
       <header>
-        <div><span className="panel-kicker">EXCEPCIÓN AUTORIZADA</span><h2 id="override-dialog-title">{order.description ?? 'Estudio'}</h2>
-          <p>No cambia la tarifa general del convenio — aplica solo a esta orden.</p></div>
+        <div><span className="panel-kicker">Excepción autorizada</span><h2 id="override-dialog-title">{order.description ?? 'Estudio'}</h2>
+          <p>Aplica solo a esta orden. La tarifa del convenio no cambia.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

@@ -27,7 +27,7 @@ function getErrorMessage(error: unknown): string {
 function normalizeBackendStatus(): ServiceStatus {
   return {
     state: 'online',
-    message: 'El servidor respondió correctamente.',
+    message: 'Funcionando.',
   };
 }
 
@@ -79,7 +79,7 @@ function normalizePacsStatus(responseStatus: unknown): ServiceStatus {
 
   return {
     state: 'online',
-    message: 'El PACS respondió correctamente.',
+    message: 'Funcionando.',
   };
 }
 
@@ -128,7 +128,7 @@ export function SystemStatus() {
       <div className="section-heading">
         <h2 id="system-status-title">Estado del sistema</h2>
         <button className="refresh-button" type="button" onClick={refresh} disabled={isRefreshing}>
-          {isRefreshing ? 'Actualizando…' : 'Refrescar'}
+          {isRefreshing ? 'Actualizando…' : 'Actualizar'}
         </button>
       </div>
 
@@ -143,7 +143,7 @@ export function SystemStatus() {
 
         <article className="status-card">
           <div>
-            <h3>PACS (Orthanc)</h3>
+            <h3>PACS</h3>
             <p>{status.pacs.message}</p>
           </div>
           <StatusBadge state={status.pacs.state} />

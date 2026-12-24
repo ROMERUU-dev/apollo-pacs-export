@@ -26,29 +26,29 @@ export function CatalogItemFormDialog({ item, onClose, onSaved }: {
     try {
       if (item) {
         await operationsApi.updateCatalog(item.id, payload);
-        await onSaved('Offering actualizada.');
+        await onSaved('Estudio actualizado.');
       } else {
         await operationsApi.createCatalog(payload);
-        await onSaved('Offering creada.');
+        await onSaved('Estudio creado.');
       }
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible guardar la Offering.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar el estudio.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="catalog-item-dialog-title">
       <header>
-        <div><span className="panel-kicker">OFFERING COMERCIAL</span><h2 id="catalog-item-dialog-title">{isEdit ? item!.name : 'Nueva Offering'}</h2>
-          <p>Lo que se vende y cotiza. Si agrupa varios procedimientos, usa la pestaña Composición.</p></div>
+        <div><span className="panel-kicker">Catálogo</span><h2 id="catalog-item-dialog-title">{isEdit ? item!.name : 'Nuevo estudio'}</h2>
+          <p>Lo que se cotiza y se cobra. Si incluye varios procedimientos, agrégalos en Paquetes.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}
 
       <form className="patient-form" onSubmit={submit}>
         <div className="field-pair">
-          <label>Código<input name="code" required defaultValue={item?.code} placeholder="Ej. OFFERING-MAMA" /></label>
+          <label>Código<input name="code" required defaultValue={item?.code} placeholder="Ej. MG-US-MAMA" /></label>
           <label>Modalidad (opcional si es compuesta)<input name="modality" defaultValue={item?.modality ?? ''} placeholder="Ej. DX" /></label>
         </div>
         <label>Nombre comercial<input name="name" required defaultValue={item?.name} placeholder="Ej. Evaluación mamaria" /></label>
@@ -57,8 +57,8 @@ export function CatalogItemFormDialog({ item, onClose, onSaved }: {
           <label>Precio base<input name="amount" type="number" step="0.01" min="0" required defaultValue={item?.amount} /></label>
           <label>Moneda<select name="currency" defaultValue={item?.currency ?? 'MXN'}><option>MXN</option><option>USD</option></select></label>
         </div>
-        {isEdit && <label className="checkbox-row"><input type="checkbox" name="is_active" defaultChecked={item?.is_active ?? true} /> Activa</label>}
-        <button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear Offering'}</button>
+        {isEdit && <label className="checkbox-row"><input type="checkbox" name="is_active" defaultChecked={item?.is_active ?? true} /> Activo</label>}
+        <button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear estudio'}</button>
       </form>
     </section>
   </div>;

@@ -28,7 +28,7 @@ export function InstitutionsSettings() {
   const names = useMemo(() => new Map(referrers.map((item) => [item.id, item.full_name])), [referrers]);
 
   return <div className="settings-tab-content">
-    <div className="module-toolbar"><h2>Instituciones</h2><button className="primary-action" onClick={() => setEditing('new')}>+ Nueva institución</button></div>
+    <div className="module-toolbar"><h2>Instituciones</h2><button className="primary-action" onClick={() => setEditing('new')}>Nueva institución</button></div>
     <p className="form-note">Cada institución (ISSSTESON, ISSSTE, IMSS, Marina…) tiene una cuenta principal que ve en <b>{location.origin}{PORTAL_PATH}</b> todos sus estudios y se los manda a sus médicos. Un estudio es de la institución cuando en Recepción se eligió uno de sus "médicos que refieren" (o su dependencia en Cobertura).</p>
     {notice && <div className="inline-notice success">{notice}</div>}
     {error && <div className="inline-notice error">{error}</div>}
@@ -73,7 +73,7 @@ function InstitutionDialog({ institution, referrers, payers, onClose, onSaved }:
       is_active: institution ? data.get('is_active') === 'on' : true,
     };
     if (!value.name) { setError('Escribe el nombre.'); return; }
-    if (!value.referring_physician_ids.length && !value.payer_id) { setError('Elige al menos un médico que refiere o una dependencia; si no, la institución no verá ningún estudio.'); return; }
+    if (!value.referring_physician_ids.length && !value.payer_id) { setError('Elige al menos un médico que refiere o una dependencia. Si no, la institución no verá ningún estudio.'); return; }
     setBusy(true); setError('');
     try {
       if (institution) await institutionsApi.update(institution.id, value); else await institutionsApi.create(value);
@@ -84,7 +84,7 @@ function InstitutionDialog({ institution, referrers, payers, onClose, onSaved }:
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="institution-dialog-title">
-      <header><div><span className="panel-kicker">INSTITUCIÓN</span><h2 id="institution-dialog-title">{institution?.name ?? 'Nueva institución'}</h2>
+      <header><div><span className="panel-kicker">Institución</span><h2 id="institution-dialog-title">{institution?.name ?? 'Nueva institución'}</h2>
         <p>Los estudios de las órdenes con estos "médicos que refieren" serán visibles para la institución.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {error && <div className="inline-notice error">{error}</div>}
@@ -136,7 +136,7 @@ function AccountsDialog({ institution, onClose }: { institution: Institution; on
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="institution-accounts-title">
-      <header><div><span className="panel-kicker">CUENTA PRINCIPAL</span><h2 id="institution-accounts-title">{institution.name}</h2>
+      <header><div><span className="panel-kicker">Cuenta principal</span><h2 id="institution-accounts-title">{institution.name}</h2>
         <p>Una persona por institución. Ella invita a sus médicos desde el portal.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {error && <div className="inline-notice error">{error}</div>}

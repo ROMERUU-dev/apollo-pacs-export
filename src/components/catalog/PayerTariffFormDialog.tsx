@@ -45,14 +45,14 @@ export function PayerTariffFormDialog({ contractId, contractLabel, procedureDefi
       }
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible guardar la tarifa.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar la tarifa.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="tariff-dialog-title">
       <header>
-        <div><span className="panel-kicker">TARIFA — {contractLabel.toUpperCase()}</span><h2 id="tariff-dialog-title">{procedureLabel}</h2></div>
+        <div><span className="panel-kicker">{contractLabel}</span><h2 id="tariff-dialog-title">{procedureLabel}</h2></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

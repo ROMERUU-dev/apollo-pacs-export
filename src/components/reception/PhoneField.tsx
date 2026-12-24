@@ -99,7 +99,7 @@ export function phoneProblem(countryCode: FormDataEntryValue | null | undefined,
   if (code === OTHER_COUNTRY) {
     const digits = raw.replace(/\D/g, '').replace(/^00/, '');
     if (!raw.startsWith('+') && !raw.startsWith('00')) return 'Con "Otro país" escribe el número completo empezando con + y su clave.';
-    return digits.length >= 8 && digits.length <= 15 ? undefined : `El teléfono tiene ${digits.length} dígitos; con su clave debe tener de 8 a 15.`;
+    return digits.length >= 8 && digits.length <= 15 ? undefined : `El teléfono tiene ${digits.length} dígitos. Con su clave debe tener de 8 a 15.`;
   }
   const country = countryByCode.get(code) ?? countryByCode.get('MX')!;
   const digits = nationalDigits(country, raw);
@@ -151,7 +151,7 @@ export function PhoneField({ countryName = 'phone_country', numberName = 'phone'
     <div className="phone-field" role="group" aria-label={label ?? 'Teléfono'}>
       <select ref={selectRef} name={countryName} defaultValue={initial.country} aria-label="Clave de país" onChange={(event) => setCountry(event.target.value)}>
         {PHONE_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.flag} +{item.dial} {item.name}</option>)}
-        <option value={OTHER_COUNTRY}>🌐 Otro país (escribir +clave)</option>
+        <option value={OTHER_COUNTRY}>Otro país (escribir +clave)</option>
       </select>
       <input name={numberName} inputMode="tel" maxLength={24} placeholder={`${placeholder} · ${phoneDigitsHint(country)}`} aria-label={label ?? 'Teléfono'} defaultValue={initial.number} />
     </div>

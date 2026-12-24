@@ -32,7 +32,7 @@ export function CoverageDialog({ encounterId, current, onClose, onSaved }: {
       await onSaved('Cobertura de la visita actualizada.');
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible asignar la cobertura.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo asignar la cobertura.');
     } finally { setBusy(false); }
   }
 
@@ -43,14 +43,14 @@ export function CoverageDialog({ encounterId, current, onClose, onSaved }: {
       await onSaved('La visita vuelve a particular.');
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible quitar la cobertura.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo quitar la cobertura.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="coverage-dialog-title">
       <header>
-        <div><span className="panel-kicker">COBERTURA DE LA VISITA</span><h2 id="coverage-dialog-title">Particular o dependencia</h2></div>
+        <div><span className="panel-kicker">Cobertura</span><h2 id="coverage-dialog-title">Particular o dependencia</h2></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

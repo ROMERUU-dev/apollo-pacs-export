@@ -69,7 +69,6 @@ export function InstitutionPortalPage() {
 
   return (
     <div className="portal-root" style={themeVars} lang="es">
-      <div className="portal-bg" aria-hidden="true" />
       <div className={`portal-frame${wide ? ' inst-frame--wide' : ''}`}>
         <header className="portal-header portal-rise" style={{ '--i': 0 } as CSSProperties}>
           {brand.logo_url && !logoFailed
@@ -151,7 +150,7 @@ function ActivateCard({ token, onDone, onInvalid }: { token: string; onDone: (me
     <article className="portal-card portal-rise inst-narrow" style={{ '--i': 1 } as CSSProperties}>
       <div className="portal-gate-icon"><ShieldCheck size={24} /></div>
       <h1 className="portal-gate-title">Elige tu contraseña</h1>
-      <p className="portal-gate-text">Con ella entrarás a ver los estudios. Usa al menos {PASSWORD_MIN} caracteres; una frase corta es fácil de recordar y difícil de adivinar.</p>
+      <p className="portal-gate-text">Con ella entrarás a ver los estudios. Usa al menos {PASSWORD_MIN} caracteres. Puede ser una frase corta.</p>
       <form className="portal-form" onSubmit={submit}>
         <label className="portal-field"><span>Contraseña nueva</span><input name="password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required /></label>
         <label className="portal-field"><span>Repítela</span><input name="confirm" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required /></label>
@@ -319,7 +318,7 @@ function SendDialog({ study, physicians, onClose, onSent, guard }: {
             <ul className="inst-results">
               {results.map((row) => (
                 <li key={row.user_id}>
-                  <span><strong>{row.full_name}</strong><small>{row.email_sent ? 'Se le avisó por correo.' : 'No se mandó correo; avísale por WhatsApp.'}</small></span>
+                  <span><strong>{row.full_name}</strong><small>{row.email_sent ? 'Se le avisó por correo.' : 'No se mandó correo. Avísale por WhatsApp.'}</small></span>
                   {row.whatsapp_url && <a className="inst-btn inst-btn--wa" href={row.whatsapp_url} target="_blank" rel="noopener"><MessageCircle size={16} /> Avisar por WhatsApp</a>}
                 </li>
               ))}
