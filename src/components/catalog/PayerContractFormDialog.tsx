@@ -35,14 +35,14 @@ export function PayerContractFormDialog({ payer, contract, onClose, onSaved }: {
       }
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible guardar el convenio.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar el convenio.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="contract-dialog-title">
       <header>
-        <div><span className="panel-kicker">CONVENIO — {payer.name.toUpperCase()}</span><h2 id="contract-dialog-title">{isEdit ? contract!.name : 'Nuevo convenio'}</h2></div>
+        <div><span className="panel-kicker">{payer.name}</span><h2 id="contract-dialog-title">{isEdit ? contract!.name : 'Nuevo convenio'}</h2></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

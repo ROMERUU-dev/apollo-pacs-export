@@ -203,7 +203,7 @@ export function DoctorPage() {
     launchStudyViewer(study.id)
       .then((value) => {
         const url = safeViewerUrl(value.viewerUrl);
-        if (!url) throw new Error('Belstrel PACS devolvió una URL de visor no segura.');
+        if (!url) throw new Error('No se pudo abrir el visor.');
         const sep = url.includes('?') ? '&' : '?';
         win.location.href = `${url}${sep}apolloStudyId=${encodeURIComponent(study.id)}`;
         closeViewerWhenSigned(study.id);
@@ -231,8 +231,8 @@ export function DoctorPage() {
   const canPrintFilm = (s: StudySummary) => !!printer?.enabled && s.viewerAvailable && FILM_MODALITIES.has((s.modality || '').toUpperCase());
 
   return <div className="screen-page doctor-page">
-    <div className="view-label">LISTA DE ESTUDIOS</div>
-    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Se actualiza sola. Abre un estudio para verlo y reportarlo en el visor.</p></div></div>
+    <div className="view-label">Lista de estudios</div>
+    <div className="screen-heading"><div><h1 className="screen-title">Lista de estudios</h1><p>Se actualiza sola.</p></div></div>
     <section className="module-shell studylist">
       <div className="studylist__bar">
         <span className="studylist__search">
@@ -272,7 +272,7 @@ export function DoctorPage() {
                 {study.performedAt ? <em>{timeLabel(study.performedAt)}</em> : null}
               </span>
               {study.status === 'error' && <i className="urgent-chip">Urgente</i>}
-              {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir ↗</i>}
+              {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir</i>}
             </button>
             {film && (
               <button type="button" className="studylist__print" onClick={() => setPrinting(study)} title="Imprimir placa" aria-label={`Imprimir placa de ${study.description || 'estudio'}`}>

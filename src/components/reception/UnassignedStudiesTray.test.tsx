@@ -70,7 +70,7 @@ describe('UnassignedStudiesTray', () => {
       open_orders: [{ id: 'o9', accession_number: 'AP9', modality: 'DX', description: 'Mano', scheduled_at: null, status: 'scheduled' }] }]);
     render(<UnassignedStudiesTray />);
     await screen.findByText(/No encontramos a nadie parecido/);
-    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, PatientID o teléfono'), { target: { value: 'ana lopez' } });
+    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, expediente o teléfono'), { target: { value: 'ana lopez' } });
     expect(screen.getByText('Buscando…')).toBeTruthy();
     const card = (await screen.findByText('Ana López', {}, { timeout: 2000 })).closest('article') as HTMLElement;
     expect(api.search).toHaveBeenCalledWith('s1', 'ana lopez', expect.anything());

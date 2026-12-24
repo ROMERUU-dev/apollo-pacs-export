@@ -64,14 +64,14 @@ export function FilmPrintDialog({ study, printer, onClose, loadImages = listStud
       const plural = result.images === 1 ? 'imagen' : 'imágenes';
       setDone(`Placa enviada a la impresora (${result.images} ${plural}, ${copies} ${copies === 1 ? 'copia' : 'copias'}, ${result.filmSize}).${result.warnings.length ? ` Aviso: ${result.warnings.join(' ')}` : ''}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No fue posible imprimir la placa.');
+      setError(e instanceof Error ? e.message : 'No se pudo imprimir la placa.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
     <section className="apollo-dialog film-print-dialog" role="dialog" aria-modal="true" aria-labelledby="film-print-title">
       <header>
-        <div><span className="panel-kicker">PLACA 10x12</span><h2 id="film-print-title">Imprimir placa</h2>
+        <div><span className="panel-kicker">Película 10x12</span><h2 id="film-print-title">Imprimir placa</h2>
           <p>{study.patientName}{study.accessionNumber ? ` · ${study.accessionNumber}` : ''} · {study.description}</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose} disabled={busy}>×</button>
       </header>
@@ -105,7 +105,7 @@ export function FilmPrintDialog({ study, printer, onClose, loadImages = listStud
         })}
       </ul>}
 
-      <p className="form-note">Se imprime con la ventana guardada en cada imagen y una franja con nombre, expediente y fecha.</p>
+      <p className="form-note">La placa lleva nombre, expediente y fecha.</p>
       <div className="dialog-actions">
         <button className="secondary-action" onClick={onClose} disabled={busy}>Cerrar</button>
         <button className="primary-action" onClick={() => void submit()} disabled={busy || !selected.length}>{busy ? 'Enviando…' : 'Imprimir placa'}</button>

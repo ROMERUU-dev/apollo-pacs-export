@@ -3,7 +3,7 @@
   margin: 0 auto 28px;
   padding: 22px;
   border: 1px solid #262b35;
-  border-radius: 18px;
+  border-radius: 8px;
   background: rgba(17, 21, 29, .92);
   box-shadow: 0 18px 60px rgba(0, 0, 0, .24);
 }
@@ -17,19 +17,19 @@
   margin-bottom: 18px;
   padding: 14px;
   border: 1px solid #252b37;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #0e1117;
 }
 
 .study-filters label { display: flex; flex-direction: column; gap: 6px; }
-.study-filters label > span { color: #8b93a3; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.study-filters label > span { color: #8b93a3; font-size: 11px; font-weight: 700; }
 .study-filters input,
 .study-filters select {
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
   border: 1px solid #2a3140;
-  border-radius: 9px;
+  border-radius: 6px;
   color: #e9ebf1;
   background-color: #171b24;
   font: inherit;
@@ -42,7 +42,7 @@
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid #2a3140;
-  border-radius: 9px;
+  border-radius: 6px;
   color: #cdd3df;
   background: #171b24;
   cursor: pointer;
@@ -59,24 +59,24 @@
   margin-bottom: 8px;
   padding: 13px;
   border: 1px solid #262d3a;
-  border-radius: 12px;
+  border-radius: 6px;
   color: #e9ebf1;
   background: #12161e;
   text-align: left;
   cursor: pointer;
 }
 .study-row:hover { border-color: #54499e; }
-.study-row--selected { border-color: #d2694a; background: #1a1830; }
+.study-row--selected { border-color: #d2694a; background: #181a30; }
 .modality-badge {
   display: inline-flex;
   width: fit-content;
   justify-content: center;
   padding: 5px 7px;
   border: 1px solid rgba(210, 105, 74, .38);
-  border-radius: 7px;
+  border-radius: 6px;
   color: #f0b79f;
   background: rgba(210, 105, 74, .12);
-  font: 700 11px ui-monospace, monospace;
+  font-weight: 700; font-size: 11px;
 }
 .study-main { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
 .study-main strong,
@@ -89,7 +89,7 @@
   border-radius: 999px;
   color: #d7b56d;
   background: rgba(215, 181, 109, .1);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .study-status--reported,
@@ -100,10 +100,10 @@
   min-height: 290px;
   padding: 18px;
   border: 1px solid #2a3140;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #10141b;
 }
-.study-detail h3 { margin: 16px 0 4px; font: 600 18px 'Space Grotesk', sans-serif; }
+.study-detail h3 { margin: 16px 0 4px; font-weight: 600; font-size: 18px; }
 .study-detail > p { margin: 0 0 18px; color: #9aa3b4; }
 .study-detail dl { margin: 0 0 18px; }
 .study-detail dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #242a35; }
@@ -114,10 +114,10 @@
   width: 100%;
   padding: 11px;
   border: 1px solid #4e438f;
-  border-radius: 10px;
-  color: #f3f0ff;
-  background: #302759;
-  font: 700 13px inherit;
+  border-radius: 6px;
+  color: #f1f2ff;
+  background: #2b2c59;
+  font-weight: 700; font-size: 13px;
   text-align: center;
   text-decoration: none;
   cursor: pointer;

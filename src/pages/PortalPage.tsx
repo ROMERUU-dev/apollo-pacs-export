@@ -212,7 +212,6 @@ export function PortalPage() {
 
   return (
     <div className="portal-root" style={themeVars} lang={lang}>
-      <div className="portal-bg" aria-hidden="true" />
       <div className="portal-frame">
         <header className="portal-header portal-rise" style={{ '--i': 0 } as CSSProperties}>
           {brand.logo_url && !logoFailed

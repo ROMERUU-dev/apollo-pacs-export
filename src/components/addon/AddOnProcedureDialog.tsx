@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { operationsApi, type AddOnSource, type Order, type ProcedureDefinition } from '../../api/operations';
 
 const SOURCE_LABELS: Record<AddOnSource, string> = {
-  direct_physician: 'Indicación directa del médico',
+  direct_physician: 'Lo indicó el médico',
   verbal_physician: 'Indicación verbal del médico',
   technician_protocol: 'Protocolo',
   technician_complement: 'Complemento técnico',
@@ -73,15 +73,15 @@ export function AddOnProcedureDialog({ encounterId, patientLabel, defaultSource,
       await onCreated(order);
       onClose();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No fue posible agregar el estudio.');
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo agregar el estudio.');
     } finally { setBusy(false); }
   }
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog addon-dialog" role="dialog" aria-modal="true" aria-labelledby="addon-dialog-title">
       <header>
-        <div><span className="panel-kicker">AGREGAR ESTUDIO</span><h2 id="addon-dialog-title">{patientLabel}</h2>
-          <p>Se agrega a la visita en curso — sin aprobación electrónica bloqueante.</p></div>
+        <div><span className="panel-kicker">Agregar estudio</span><h2 id="addon-dialog-title">{patientLabel}</h2>
+          <p>Se agrega a la visita de hoy.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

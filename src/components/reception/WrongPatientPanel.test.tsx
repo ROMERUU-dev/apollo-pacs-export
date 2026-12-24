@@ -41,7 +41,7 @@ describe('WrongPatientPanel', () => {
     const onSaved = vi.fn().mockResolvedValue(undefined);
     render(<WrongPatientPanel orderId="o-maria" onSaved={onSaved} />);
     expect(await screen.findByText(/RIVERA MARIA/)).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, PatientID o teléfono'), { target: { value: 'juana' } });
+    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, expediente o teléfono'), { target: { value: 'juana' } });
     const pick = await screen.findByRole('button', { name: 'Es esta persona' });
     // The current patient is not offered as "the right one".
     expect(screen.getAllByRole('button', { name: 'Es esta persona' })).toHaveLength(1);
@@ -67,7 +67,7 @@ describe('WrongPatientPanel', () => {
     api.reassign.mockRejectedValue(new ApiError('Esa orden ya tiene imágenes de otro estudio; elige otra o mueve sin orden.', 409));
     render(<WrongPatientPanel orderId="o-maria" onSaved={vi.fn()} />);
     await screen.findByText(/RIVERA MARIA/);
-    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, PatientID o teléfono'), { target: { value: 'juana' } });
+    fireEvent.change(screen.getByPlaceholderText('Nombre y apellido, expediente o teléfono'), { target: { value: 'juana' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Es esta persona' }));
     fireEvent.click(screen.getByRole('radio', { name: /Sin orden/ }));
     fireEvent.change(screen.getByLabelText('¿Qué pasó?'), { target: { value: 'entró otra' } });

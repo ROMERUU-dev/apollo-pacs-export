@@ -60,7 +60,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       setEditingPhone(false); setWhatsappFallback(undefined);
       setNotice('Teléfono guardado en el expediente del paciente.');
     } catch (requestError) {
-      setError(errorText(requestError, 'No fue posible guardar el teléfono.'));
+      setError(errorText(requestError, 'No se pudo guardar el teléfono.'));
     } finally { setBusy(false); }
   }
 
@@ -91,7 +91,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       setConfirmingNumber(false);
     } catch (requestError) {
       opened?.close();
-      setError(errorText(requestError, 'No fue posible crear el enlace del estudio.'));
+      setError(errorText(requestError, 'No se pudo crear el enlace del estudio.'));
     } finally { setBusy(false); }
   }
 
@@ -116,7 +116,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       setToPhysician(false);
     } catch (requestError) {
       opened?.close();
-      setError(errorText(requestError, 'No fue posible crear el enlace del estudio.'));
+      setError(errorText(requestError, 'No se pudo crear el enlace del estudio.'));
     } finally { setBusy(false); }
   }
 
@@ -126,7 +126,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       const share = await operationsApi.createShare(studyId, 'qr');
       setQrLink({ url: studyPublicLink(share, options?.public_base_url), expiresAt: share.expires_at });
     } catch (requestError) {
-      setError(errorText(requestError, 'No fue posible crear el QR del estudio.'));
+      setError(errorText(requestError, 'No se pudo crear el QR del estudio.'));
     } finally { setBusy(false); }
   }
 
@@ -153,7 +153,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       setOptions(await operationsApi.deliveryOptions(studyId));
       setNotice(channel === 'whatsapp' ? 'WhatsApp revocado: ya no se le mandarán resultados automáticos.' : `Consentimiento de ${channelLabel(channel)} revocado.`);
     } catch (requestError) {
-      setError(errorText(requestError, 'No fue posible revocar el consentimiento.'));
+      setError(errorText(requestError, 'No se pudo revocar el consentimiento.'));
     } finally { setBusy(false); }
   }
 
@@ -165,11 +165,11 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       const deliveries = await operationsApi.deliverStudy(studyId, channels, consent, options.notice_version);
       setHistory([...deliveries, ...history]);
       setNotice(deliveries.every((item) => item.status === 'provider_accepted')
-        ? 'Enviado. WhatsApp/correo lo aceptaron; aún no confirma que el paciente lo abrió.'
-        : 'Uno o más canales fallaron; revisa el historial.');
+        ? 'Enviado. Todavía no sabemos si el paciente ya lo abrió.'
+        : 'Un envío falló; revisa el historial.');
       setChannels([]);
     } catch (requestError) {
-      setError(errorText(requestError, 'No fue posible enviar el estudio.'));
+      setError(errorText(requestError, 'No se pudo enviar el estudio.'));
     } finally { setBusy(false); }
   }
 
@@ -180,7 +180,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="apollo-dialog delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="delivery-title">
-      <header><div><span className="panel-kicker">ENTREGA DE RESULTADOS</span><h2 id="delivery-title">{patientName || 'Enviar estudio'}</h2><p>{studyLabel}</p></div><button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
+      <header><div><span className="panel-kicker">Entrega de resultados</span><h2 id="delivery-title">{patientName || 'Enviar estudio'}</h2><p>{studyLabel}</p></div><button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button></header>
       {busy && !options ? <div className="dialog-state">Consultando…</div> : options && <>
         <section className="delivery-phone" aria-label="Teléfono del paciente">
           {editingPhone ? <form className="delivery-phone-form" onSubmit={savePhone}>
@@ -238,9 +238,9 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         </section>}
 
         <details className="delivery-api">
-          <summary>Enviar por WhatsApp Business o correo (sistema)</summary>
+          <summary>Enviar por correo o WhatsApp Business</summary>
           <form className="delivery-form" onSubmit={submit}>
-            <p>Se envía un enlace seguro que vence en 72 horas, desde el número oficial de la clínica. No se adjuntan imágenes ni diagnóstico.</p>
+            <p>Se manda un enlace que vence en 72 horas, sin imágenes ni diagnóstico en el mensaje.</p>
             <label className={!emailReady ? 'delivery-channel unavailable' : 'delivery-channel'}>
               <input type="checkbox" checked={channels.includes('email')} disabled={!emailReady} onChange={() => toggle('email')} />
               <span><b>Correo electrónico</b><small>{options.email_masked ?? 'Paciente sin correo'} · {options.email_configured ? 'Listo' : 'Correo no configurado'}</small></span>
@@ -251,13 +251,13 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
               <span><b>WhatsApp Business</b><small>{phoneShown || 'Paciente sin teléfono'} · {options.whatsapp_configured ? 'Listo' : 'WhatsApp Business no conectado'}</small></span>
               {options.whatsapp_consented && <button type="button" onClick={(event) => void revoke(event, 'whatsapp')}>Revocar</button>}
             </label>
-            <label className="consent-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required={selectedNeedsConsent} />Confirmo que el paciente autorizó a {clinicName} a enviar el enlace de su estudio por los canales seleccionados.</label>
-            <button className="primary-action" disabled={busy || !channels.length || (!consent && selectedNeedsConsent)}>Enviar enlace seguro</button>
+            <label className="consent-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required={selectedNeedsConsent} />Confirmo que el paciente autorizó a {clinicName} a enviar el enlace de su estudio por estos medios.</label>
+            <button className="primary-action" disabled={busy || !channels.length || (!consent && selectedNeedsConsent)}>Enviar enlace</button>
           </form>
         </details>
       </>}
       {error && <div className="inline-notice error">{error}</div>}{notice && <div className="inline-notice success">{notice}</div>}
-      <section className="delivery-history"><div className="panel-kicker">HISTORIAL DE ENVÍOS</div>{history.map((item) => <div key={item.id}><span><b>{channelLabel(item.channel)}</b><small>{item.destination_masked} · {new Date(item.created_at).toLocaleString('es-MX')} · {deliveryOrigin(item.requested_by)}</small></span><i className={`status-pill ${item.status}`}>{item.status === 'provider_accepted' ? 'Enviado' : item.status === 'failed' ? 'Falló' : 'Pendiente'}</i></div>)}{!history.length && <p>Sin envíos registrados.</p>}</section>
+      <section className="delivery-history"><div className="panel-kicker">Historial de envíos</div>{history.map((item) => <div key={item.id}><span><b>{channelLabel(item.channel)}</b><small>{item.destination_masked} · {new Date(item.created_at).toLocaleString('es-MX')} · {deliveryOrigin(item.requested_by)}</small></span><i className={`status-pill ${item.status}`}>{item.status === 'provider_accepted' ? 'Enviado' : item.status === 'failed' ? 'Falló' : 'Pendiente'}</i></div>)}{!history.length && <p>Sin envíos registrados.</p>}</section>
     </section>
   </div>;
 }

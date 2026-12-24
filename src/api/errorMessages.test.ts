@@ -12,8 +12,8 @@ describe('apiErrorMessage', () => {
   });
 
   it('uses the message of an object detail (possible duplicate patient)', () => {
-    expect(apiErrorMessage({ detail: { code: 'potential_duplicate', message: 'Encontramos pacientes que podrían corresponder a la misma persona.', candidates: [] } }))
-      .toBe('Encontramos pacientes que podrían corresponder a la misma persona.');
+    expect(apiErrorMessage({ detail: { code: 'potential_duplicate', message: 'Ya hay pacientes parecidos.', candidates: [] } }))
+      .toBe('Ya hay pacientes parecidos.');
   });
 
   it('translates the Caja conflicts the server sends in English', () => {

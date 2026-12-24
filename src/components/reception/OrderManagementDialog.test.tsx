@@ -79,7 +79,7 @@ describe('OrderManagementDialog - Financiero (Lote F1)', () => {
     render(<OrderManagementDialog order={BASE_ORDER} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
     await screen.findByText('Total');
-    fireEvent.click(screen.getByRole('button', { name: '+ Aplicar ajuste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
 
     const dialog = within(screen.getAllByRole('dialog')[1]);
     fireEvent.change(dialog.getByLabelText('Porcentaje'), { target: { value: '20' } });
@@ -97,7 +97,7 @@ describe('OrderManagementDialog - Financiero (Lote F1)', () => {
     render(<OrderManagementDialog order={BASE_ORDER} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
     await screen.findByText('Total');
-    fireEvent.click(screen.getByRole('button', { name: '+ Aplicar ajuste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
 
     const dialog = within(screen.getAllByRole('dialog')[1]);
     fireEvent.change(dialog.getByLabelText('Tipo de ajuste'), { target: { value: 'courtesy' } });
@@ -110,7 +110,7 @@ describe('OrderManagementDialog - Financiero (Lote F1)', () => {
     render(<OrderManagementDialog order={BASE_ORDER} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
     await screen.findByText('Total');
-    fireEvent.click(screen.getByRole('button', { name: '+ Aplicar ajuste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
 
     const dialog = within(screen.getAllByRole('dialog')[1]);
     fireEvent.change(dialog.getByLabelText('Tipo de ajuste'), { target: { value: 'social_support' } });
@@ -130,15 +130,15 @@ describe('OrderManagementDialog - Financiero (Lote F1)', () => {
     render(<OrderManagementDialog order={pendingOrder} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
 
-    expect(await screen.findByText('Estado financiero: Pendiente de revisión')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }));
+    expect(await screen.findByText('Falta poner precio')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar precio' }));
 
     const dialog = within(screen.getAllByRole('dialog')[1]);
     expect(dialog.queryByText(/asegurador/i)).not.toBeInTheDocument();
     expect(dialog.queryByText(/payer/i)).not.toBeInTheDocument();
 
     fireEvent.click(await dialog.findByText('US Mamario'));
-    fireEvent.click(dialog.getByRole('button', { name: 'Resolver' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Asignar precio' }));
 
     await waitFor(() => expect(mockedResolveFinancialReview).toHaveBeenCalledWith('order-1', { catalog_item_id: 'offering-1', adjustment: undefined }));
   });
@@ -191,7 +191,7 @@ describe('OrderManagementDialog - Cobertura y resolución de pagador (Lote F2)',
     render(<OrderManagementDialog order={ORDER_WITH_PROCEDURE} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
 
-    expect(await screen.findByText('✓ Elegible')).toBeInTheDocument();
+    expect(await screen.findByText('Elegible')).toBeInTheDocument();
     expect(screen.getByText('Tarifa convenio: $750.00 MXN')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Autorizar excepción' })).not.toBeInTheDocument();
   });
@@ -215,7 +215,7 @@ describe('OrderManagementDialog - Cobertura y resolución de pagador (Lote F2)',
     render(<OrderManagementDialog order={ORDER_WITH_PROCEDURE} onClose={vi.fn()} onSaved={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Financiero' }));
 
-    expect(await screen.findByText('✕ No elegible')).toBeInTheDocument();
+    expect(await screen.findByText('No elegible')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Autorizar excepción' }));
 
     const dialog = within(screen.getAllByRole('dialog')[1]);

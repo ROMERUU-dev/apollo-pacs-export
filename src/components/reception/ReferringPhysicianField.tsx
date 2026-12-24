@@ -110,7 +110,7 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
           value={text}
           disabled={disabled}
           onChange={(e) => onType(e.target.value)}
-          placeholder="Buscar médico · vacío = particular"
+          placeholder="Buscar médico (vacío si es particular)"
           autoComplete="off"
           aria-label="Médico que refiere"
         />
@@ -119,10 +119,10 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
         {physicians.map((p) => <option key={p.id} value={p.full_name}>{p.specialty ?? ''}</option>)}
       </datalist>
       {name && <input type="hidden" name={name} value={value} />}
-      {selected && <small className="referring-field__ok">✓ {selected.phone ? `WhatsApp ${selected.phone}` : 'Sin WhatsApp'}{selected.email ? ` · ${selected.email}` : ''}</small>}
+      {selected && <small className="referring-field__ok">{selected.phone ? `WhatsApp ${selected.phone}` : 'Sin WhatsApp'}{selected.email ? ` · ${selected.email}` : ''}</small>}
       {!adding && (
         <button type="button" className="referring-field__add" disabled={disabled} onClick={openNew}>
-          {typed && !value ? `＋ Agregar «${typed}» como médico nuevo` : '＋ Médico nuevo'}
+          {typed && !value ? `Agregar «${typed}» como médico nuevo` : 'Médico nuevo'}
         </button>
       )}
       {adding && (

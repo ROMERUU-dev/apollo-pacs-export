@@ -3,7 +3,7 @@ interface ErrorStateProps {
   onRetry?: () => void;
 }
 
-export function ErrorState({ message = 'No fue posible cargar la información.', onRetry }: ErrorStateProps) {
+export function ErrorState({ message = 'No se pudo cargar la información.', onRetry }: ErrorStateProps) {
   return (
     <div className="resource-state resource-state--error" role="alert">
       <span>{message}</span>

@@ -102,7 +102,7 @@ describe('ReceivablesPage (Lote F3)', () => {
     render(<ReceivablesPage />);
     await screen.findByText('Esperado');
     fireEvent.click(within(receivablesTable()).getByRole('button', { name: 'Ver' }));
-    expect(await screen.findByText('CUENTA POR COBRAR')).toBeInTheDocument();
+    expect(await screen.findByText('Cuenta por cobrar')).toBeInTheDocument();
   });
 
   it('crea un lote de presentación', async () => {
@@ -112,7 +112,7 @@ describe('ReceivablesPage (Lote F3)', () => {
     render(<ReceivablesPage />);
     fireEvent.change(await screen.findByDisplayValue('Todas las dependencias'), { target: { value: 'payer-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lotes de presentación' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo lote' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo lote' }));
     await waitFor(() => expect(operationsApi.createSubmissionBatch).toHaveBeenCalledWith({ payer_id: 'payer-1' }));
     expect(await screen.findByText(/SUB-ISSSTESON/)).toBeInTheDocument();
   });
@@ -140,7 +140,7 @@ describe('ReceivablesPage (Lote F3)', () => {
     render(<ReceivablesPage />);
     fireEvent.change(await screen.findByDisplayValue('Todas las dependencias'), { target: { value: 'payer-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pagos de dependencias' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Registrar pago' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
     await waitFor(() => expect(operationsApi.createRemittance).toHaveBeenCalled());
     expect(await screen.findByText('Sin asignar')).toBeInTheDocument();
   });
@@ -162,11 +162,11 @@ describe('ReceivablesPage (Lote F3)', () => {
     vi.spyOn(window, 'prompt').mockReturnValueOnce('MAMA2026').mockReturnValueOnce('Campaña de Mama 2026');
     render(<ReceivablesPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Campañas' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Nueva campaña' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva campaña' }));
     await waitFor(() => expect(mockedCreateCampaign).toHaveBeenCalledWith(expect.objectContaining({ code: 'MAMA2026' })));
   });
 
-  it('deja explícito que este ledger está separado de Caja, sin sugerir un cobro real al paciente', async () => {
+  it('explica que es lo que deben las dependencias, sin sugerir un cobro real al paciente', async () => {
     render(<ReceivablesPage />);
     await screen.findByText('Esperado');
     // The page explicitly clarifies the separation (a positive, correct statement) -- what must
@@ -174,6 +174,6 @@ describe('ReceivablesPage (Lote F3)', () => {
     // patient cash collection ("Ingreso de caja", "Cobrado al paciente").
     expect(screen.queryByText(/ingreso de caja/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/cobrado al paciente/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/separado de Caja/i)).toBeInTheDocument();
+    expect(screen.getByText(/Lo que deben las dependencias/i)).toBeInTheDocument();
   });
 });

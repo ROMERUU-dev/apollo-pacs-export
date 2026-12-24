@@ -69,7 +69,6 @@ export function InstitutionPortalPage() {
 
   return (
     <div className="portal-root" style={themeVars} lang="es">
-      <div className="portal-bg" aria-hidden="true" />
       <div className={`portal-frame${wide ? ' inst-frame--wide' : ''}`}>
         <header className="portal-header portal-rise" style={{ '--i': 0 } as CSSProperties}>
           {brand.logo_url && !logoFailed
@@ -151,7 +150,7 @@ function ActivateCard({ token, onDone, onInvalid }: { token: string; onDone: (me
     <article className="portal-card portal-rise inst-narrow" style={{ '--i': 1 } as CSSProperties}>
       <div className="portal-gate-icon"><ShieldCheck size={24} /></div>
       <h1 className="portal-gate-title">Elige tu contraseña</h1>
-      <p className="portal-gate-text">Con ella entrarás a ver los estudios. Usa al menos {PASSWORD_MIN} caracteres; una frase corta es fácil de recordar y difícil de adivinar.</p>
+      <p className="portal-gate-text">Con ella entrarás a ver los estudios. Usa al menos {PASSWORD_MIN} caracteres; puede ser una frase corta.</p>
       <form className="portal-form" onSubmit={submit}>
         <label className="portal-field"><span>Contraseña nueva</span><input name="password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required /></label>
         <label className="portal-field"><span>Repítela</span><input name="confirm" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required /></label>

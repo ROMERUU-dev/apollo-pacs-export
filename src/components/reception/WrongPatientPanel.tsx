@@ -108,20 +108,20 @@ export function WrongPatientPanel({ orderId, onSaved }: { orderId: string; onSav
     <p className="form-note">Úsalo cuando llamaron a un paciente, entró otro y se le hizo el estudio con esta orden. El estudio pasa al paciente correcto y esta orden regresa a la Worklist para hacerle su estudio a {study?.patient?.full_name ?? 'su paciente'}. Su cobro no cambia.</p>
     {studies.length > 1 && <label>Estudio<select value={studyId} onChange={(e) => { setStudyId(e.target.value); setPicked(undefined); }}>{studies.map((item) => <option key={item.study_id} value={item.study_id}>{item.modalities.join(', ')} · {item.description ?? 'Estudio'} · {item.instance_count} imágenes</option>)}</select></label>}
     {study && <div className="unassigned-typed">
-      <span className="panel-kicker">IMÁGENES EN ESTA ORDEN</span>
+      <span className="panel-kicker">Imágenes de esta orden</span>
       <strong>{study.patient?.full_name ?? 'Sin paciente'}</strong>
       <small>{study.modalities.join(', ') || 'Sin modalidad'} · {study.description || 'Sin descripción'} · {study.instance_count} {study.instance_count === 1 ? 'imagen' : 'imágenes'} · llegó {new Date(study.received_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</small>
     </div>}
     {study && study.warnings.length > 0 && <ul className="wrong-patient__warnings">{study.warnings.map((item) => <li key={item}>{item}</li>)}</ul>}
 
     {!picked && <div className="unassigned-search">
-      <label>¿A quién se le hizo en realidad?<input className="dialog-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre y apellido, PatientID o teléfono" autoFocus /></label>
+      <label>¿A quién se le hizo en realidad?<input className="dialog-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre y apellido, expediente o teléfono" autoFocus /></label>
       {search.trim().length >= 2 && (searchError ? <div className="inline-notice error">{searchError}</div> :
         results === undefined ? <div className="dialog-state">Buscando…</div> :
-          !others.length ? <div className="dialog-state">Nadie con ese nombre, PatientID o teléfono. Si es paciente nuevo, dalo de alta primero (con su orden) y regresa aquí.</div> :
+          !others.length ? <div className="dialog-state">Nadie con ese nombre, expediente o teléfono. Si es paciente nuevo, dalo de alta primero (con su orden) y regresa aquí.</div> :
             <div className="suggestion-list">{others.map((item) => <article className="suggestion-card" key={item.patient_id}>
               <header><span><b>{item.full_name}</b><small>{ageFrom(item.birth_date)} años · {sexLabel(item.sex)} · nac. {shortDate(item.birth_date)} · ID {item.mrn}{item.phone ? ` · Tel. ${item.phone}` : ''}</small></span></header>
-              <small>{item.open_orders.length ? `Tiene ${item.open_orders.length} orden(es) abierta(s) de este tipo hoy` : 'No tiene orden abierta de este tipo hoy'}</small>
+              <small>{item.open_orders.length ? item.open_orders.length === 1 ? 'Tiene una orden abierta de este tipo hoy' : `Tiene ${item.open_orders.length} órdenes abiertas de este tipo hoy` : 'No tiene orden abierta de este tipo hoy'}</small>
               <button className="secondary-action" onClick={() => pick(item)}>Es esta persona</button>
             </article>)}</div>)}
     </div>}

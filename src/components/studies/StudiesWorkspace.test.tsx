@@ -52,7 +52,7 @@ describe('StudiesWorkspace', () => {
     render(<StudiesWorkspace />);
     await screen.findByText('González, María');
 
-    fireEvent.change(screen.getByPlaceholderText(/Paciente, PatientID/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Paciente, expediente/i), {
       target: { value: 'ACC-1' },
     });
     fireEvent.change(screen.getByLabelText('Modalidad'), { target: { value: 'CT' } });

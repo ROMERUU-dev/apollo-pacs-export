@@ -157,9 +157,9 @@ test('Recepción normal conserva BrowserAdapter y no habilita hardware nativo', 
   await page.goto('/recepcion');
   await page.getByRole('button', { name: 'Configuración' }).click();
   const device = page.locator('.device-status');
-  await expect(device.getByRole('heading', { name: 'Browser' })).toBeVisible();
-  await expect(device.getByText('Unavailable')).toBeVisible();
-  for (const capability of ['Printing', 'Printer status', 'Cash drawer', 'Device settings']) {
+  await expect(device.getByRole('heading', { name: 'Navegador' })).toBeVisible();
+  await expect(device.getByText('Sin conexión')).toBeVisible();
+  for (const capability of ['Impresión', 'Estado de la impresora', 'Cajón', 'Ajustes']) {
     await expect(device.locator('dt', { hasText: capability }).locator('..').getByText('No disponible')).toBeVisible();
   }
   await expect(device.getByRole('button')).toHaveCount(0);
@@ -190,10 +190,10 @@ test('crear cotización permite buscar y asociar un paciente existente', async (
   await page.locator('.catalog-card').filter({ hasText: 'ANTEBRAZO AP Y LAT' }).getByRole('button', { name: '+' }).click();
   await page.getByRole('button', { name: 'Crear cotización' }).click();
   await page.getByRole('button', { name: /Paciente existente/ }).click();
-  await page.getByPlaceholder(/Nombre, apellidos/).fill('Patricia');
+  await page.getByPlaceholder(/Nombre, expediente/).fill('Patricia');
   await expect(page.getByText('AP-P-000001')).toBeVisible();
   await page.getByRole('button', { name: /Patricia Prueba Apollo/ }).click();
-  await expect(page.getByText(/Cotización creada y 1 estudio/)).toBeVisible();
+  await expect(page.getByText(/Cotización creada. Estudio agendado/)).toBeVisible();
 });
 
 test('Órdenes permite reprogramar y retirar una cita de Worklist con motivo', async ({ page }) => {
@@ -201,18 +201,18 @@ test('Órdenes permite reprogramar y retirar una cita de Worklist con motivo', a
   await page.getByRole('button', { name: 'Órdenes' }).click();
   await page.locator('.dense-row.order-row').filter({ hasText: 'AP260705000002' }).getByRole('button', { name: 'Gestionar' }).click();
   await expect(page.getByText('Accession AP260705000002')).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar / retirar WL' }).click();
+  await page.getByRole('button', { name: 'Cancelar orden' }).click();
   await page.getByPlaceholder(/El paciente se retiró/).fill('El paciente se retiró');
   await page.getByRole('button', { name: 'Confirmar cancelación' }).click();
-  await expect(page.getByText(/retirada de Worklist/)).toBeVisible();
+  await expect(page.getByText(/Orden cancelada/)).toBeVisible();
 });
 
 test('Caja oculta saldos hasta obtener acceso temporal', async ({ page }) => {
   await page.goto('/recepcion');
   await page.getByRole('button', { name: 'Caja', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Caja protegida' })).toBeVisible();
-  await page.getByRole('button', { name: 'Verificar acceso a Caja' }).click();
-  await expect(page.getByText(/Modo desarrollo/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Caja' })).toBeVisible();
+  await page.getByRole('button', { name: 'Entrar a Caja' }).click();
+  await expect(page.getByText(/Modo de prueba/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Apertura / Cierre' })).toBeVisible();
 });
 
@@ -222,7 +222,7 @@ test('entrega segura muestra proveedores deshabilitados sin afirmar un envío', 
   await expect(page.getByRole('heading', { name: 'Enviar estudio' })).toBeVisible();
   await expect(page.getByText('SES/SMTP no configurado')).toBeVisible();
   await expect(page.getByText('Meta Cloud API no configurada')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Enviar enlace seguro' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Enviar enlace' })).toBeDisabled();
 });
 
 test('el portal canjea y elimina el token de la barra de direcciones', async ({ page }) => {
@@ -235,7 +235,7 @@ test('Lote C4/C5: el técnico agrega un estudio por indicación verbal del médi
   await page.goto('/tecnico');
   await expect(page.getByText('1 estudios programados o activos')).toBeVisible();
 
-  await page.getByRole('button', { name: '＋ Agregar estudio' }).click();
+  await page.getByRole('button', { name: 'Agregar estudio' }).click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Paciente, Prueba' })).toBeVisible();
@@ -255,7 +255,7 @@ test('Lote C4/C5: el técnico agrega un estudio por indicación verbal del médi
 
 test('Lote C5: el técnico puede registrar el médico solicitante expandiendo Detalles opcionales', async ({ page }) => {
   await page.goto('/tecnico');
-  await page.getByRole('button', { name: '＋ Agregar estudio' }).click();
+  await page.getByRole('button', { name: 'Agregar estudio' }).click();
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'MG', exact: true }).click();
@@ -295,7 +295,7 @@ test('Lote C5: Configuración > Catálogo clínico permite ver Offerings, proced
   await expect(page.getByRole('heading', { name: 'Catálogo clínico' })).toBeVisible();
   await expect(page.getByText('ANTEBRAZO AP Y LAT')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Procedimientos' }).click();
+  await page.getByRole('button', { name: 'Procedimientos', exact: true }).click();
   await expect(page.getByText('Ultrasonido mamario')).toBeVisible();
   await expect(page.getByText('Mastografía bilateral')).toBeVisible();
   await expect(page.getByText('Tórax PA y LAT')).toBeVisible();
@@ -322,7 +322,7 @@ test('Lote F1 Caso A: Recepción aplica un descuento del 20% sin generar CashMov
   await expect(page.getByText('Total')).toBeVisible();
   await expect(page.getByText('$1200.00 MXN').first()).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Aplicar ajuste' }).click();
+  await page.getByRole('button', { name: 'Aplicar ajuste' }).click();
   const dialog = page.getByRole('dialog').last();
   await dialog.getByLabel('Porcentaje').fill('20');
   await dialog.getByRole('button', { name: 'Aplicar ajuste' }).click();
@@ -341,7 +341,7 @@ test('Lote F1 Caso B: cortesía preserva el precio de referencia y deja el total
   await page.getByRole('button', { name: 'Órdenes' }).click();
   await page.locator('.dense-row.order-row').filter({ hasText: 'AP260705000002' }).getByRole('button', { name: 'Gestionar' }).click();
   await page.getByRole('button', { name: 'Financiero' }).click();
-  await page.getByRole('button', { name: '+ Aplicar ajuste' }).click();
+  await page.getByRole('button', { name: 'Aplicar ajuste' }).click();
 
   const dialog = page.getByRole('dialog').last();
   await dialog.getByLabel('Tipo de ajuste').selectOption('courtesy');
@@ -363,16 +363,16 @@ test('Lote F1 Caso D: Recepción resuelve un add-on pendiente de revisión sin o
   await page.locator('.dense-row.order-row').filter({ hasText: 'AP260705000009' }).getByRole('button', { name: 'Gestionar' }).click();
   await page.getByRole('button', { name: 'Financiero' }).click();
 
-  await expect(page.getByText('Estado financiero: Pendiente de revisión')).toBeVisible();
-  await page.getByRole('button', { name: 'Resolver' }).click();
+  await expect(page.getByText('Falta poner precio')).toBeVisible();
+  await page.getByRole('button', { name: 'Asignar precio' }).click();
 
   const dialog = page.getByRole('dialog').last();
   await expect(dialog.getByText(/asegurador/i)).toHaveCount(0);
-  await dialog.getByPlaceholder('Buscar Offering…').fill('biopsia');
+  await dialog.getByPlaceholder('Buscar estudio…').fill('biopsia');
   await dialog.getByText('BIOPSIA DE MAMA').click();
-  await dialog.getByRole('button', { name: 'Resolver', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Asignar precio', exact: true }).click();
 
-  await expect(page.getByText(/resuelta/i)).toBeVisible();
+  await expect(page.getByText(/Precio asignado/i)).toBeVisible();
   expect(cashCalls).toHaveLength(0);
 });
 
@@ -391,7 +391,7 @@ test('Lote F2: Recepción asigna cobertura ISSSTESON y autoriza una excepción s
   await expect(coverageDialog).toHaveCount(0);
 
   await expect(page.getByText('ISSSTESON')).toBeVisible();
-  await expect(page.getByText('? Sin resolución todavía')).toBeVisible();
+  await expect(page.getByText('Sin definir')).toBeVisible();
 
   await page.getByRole('button', { name: 'Autorizar excepción' }).click();
   const overrideDialog = page.getByRole('dialog').last();
@@ -400,7 +400,7 @@ test('Lote F2: Recepción asigna cobertura ISSSTESON y autoriza una excepción s
   await overrideDialog.getByPlaceholder(/vía telefónica/).fill('Autorizado por dependencia via telefono.');
   await overrideDialog.getByRole('button', { name: 'Registrar excepción' }).click();
 
-  await expect(page.getByText('✓ Elegible')).toBeVisible();
+  await expect(page.getByText('Elegible')).toBeVisible();
   await expect(page.getByText('Tarifa convenio: $700.00 MXN')).toBeVisible();
 });
 
@@ -410,7 +410,7 @@ test('Lote F2: pestaña Subrogados muestra la matriz por procedimiento y permite
   await page.locator('.component-row').filter({ hasText: 'Ultrasonido mamario' }).getByRole('button', { name: 'Ver subrogados' }).click();
 
   await expect(page.getByText('ISSSTESON')).toBeVisible();
-  await expect(page.getByText('? No configurado')).toBeVisible();
+  await expect(page.getByText('No configurado')).toBeVisible();
 
   await page.getByRole('button', { name: 'Configurar' }).click();
   const tariffDialog = page.getByRole('dialog').last();

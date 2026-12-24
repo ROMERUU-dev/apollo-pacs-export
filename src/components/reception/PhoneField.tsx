@@ -151,7 +151,7 @@ export function PhoneField({ countryName = 'phone_country', numberName = 'phone'
     <div className="phone-field" role="group" aria-label={label ?? 'Teléfono'}>
       <select ref={selectRef} name={countryName} defaultValue={initial.country} aria-label="Clave de país" onChange={(event) => setCountry(event.target.value)}>
         {PHONE_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.flag} +{item.dial} {item.name}</option>)}
-        <option value={OTHER_COUNTRY}>🌐 Otro país (escribir +clave)</option>
+        <option value={OTHER_COUNTRY}>Otro país (escribir +clave)</option>
       </select>
       <input name={numberName} inputMode="tel" maxLength={24} placeholder={`${placeholder} · ${phoneDigitsHint(country)}`} aria-label={label ?? 'Teléfono'} defaultValue={initial.number} />
     </div>
