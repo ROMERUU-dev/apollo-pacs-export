@@ -103,6 +103,34 @@ describe('Ticket del cobro', () => {
     expect(screen.getByText('Cobro registrado')).toBeInTheDocument();
   });
 
+  it.each([['cash', 'Cobrar', 1], ['card', /con tarjeta/, 0]] as const)('paying by %s prints the ticket and only cash opens the drawer', async (method, button, opened) => {
+    vi.spyOn(operationsApi, 'ticketSettings').mockResolvedValue(settings);
+    const printJob = vi.fn(async () => ({ status: 'accepted' }));
+    const onCashCollected = vi.fn(async () => undefined);
+    const onCharge = vi.fn(async () => ({ quote: discounted, payment }));
+    render(<DesktopPlatformProvider factory={platform(printJob)}><CashModule {...base} onCharge={onCharge} onCashCollected={onCashCollected} /></DesktopPlatformProvider>);
+    await waitFor(() => {}); select();
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByText('Ticket enviado a la impresora.')).toBeInTheDocument();
+    expect(onCharge).toHaveBeenCalledWith(expect.objectContaining({ payment: expect.objectContaining({ method }) }));
+    expect(printJob).toHaveBeenCalledTimes(1);
+    expect(onCashCollected).toHaveBeenCalledTimes(opened);
+  });
+
+  it('keeps the drawer closed when the charge fails, and says when it did not open', async () => {
+    vi.spyOn(operationsApi, 'ticketSettings').mockResolvedValue(settings);
+    const onCashCollected = vi.fn(async () => 'No se abrió el cajón: ALTOS está abierto');
+    const onCharge = vi.fn<() => Promise<{ quote: Quote; payment: Payment } | undefined>>(async () => undefined);
+    render(<CashModule {...base} onCharge={onCharge} onCashCollected={onCashCollected} />); select();
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }));
+    await waitFor(() => expect(onCharge).toHaveBeenCalledTimes(1));
+    expect(onCashCollected).not.toHaveBeenCalled();
+    onCharge.mockResolvedValue({ quote: discounted, payment });
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrar' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No se abrió el cajón/);
+    expect(screen.getByText('Cobro registrado')).toBeInTheDocument();
+  });
+
   it('is a valid receipt with folio, patient, discount, change and balance', () => {
     const receipt = chargeReceipt({ settings, quote: discounted, patient, payment });
     expect(() => assertReceiptDocument(receipt)).not.toThrow();

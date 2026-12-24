@@ -21,7 +21,7 @@ const lineNames = (quote: Quote) => quote.lines.map((line) => isCancelledLine(qu
 /** The quote as it was left after charging, and the payment when there was one. */
 export interface ChargeResult { quote: Quote; payment?: Payment }
 
-export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onUnlock, onLock, onOpen, onCharge, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer }: {
+export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onUnlock, onLock, onOpen, onCharge, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer, onCashCollected }: {
   needsReauth?: boolean; access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[];
   /** Every payment of every session: a quote partly paid in an earlier session keeps only its real balance. */
   quotePayments?: Payment[]; activeRate?: ExchangeRate; busy: boolean;
@@ -35,6 +35,8 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   onOpenDrawer?: () => Promise<void>;
   /** Opens the drawer before counting, so the cashier counts with the drawer open. Absent outside the Mac app. */
   onPrepareDrawer?: (reason: 'cash_opening' | 'cash_closing') => Promise<void>;
+  /** Opens the drawer once a cash payment is registered. Resolves to why it did not open, if so. Never called for cards. */
+  onCashCollected?: () => Promise<string | undefined>;
 }) {
   const [tab, setTab] = useState<CashTab>('operation');
   const [drawerOpenedFor, setDrawerOpenedFor] = useState<'cash_opening' | 'cash_closing'>();
@@ -45,6 +47,7 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   const [selectedId, setSelectedId] = useState('');
   const [done, setDone] = useState<ChargeResult & { settings?: TicketSettings; isReprint?: boolean; undo?: Record<string, string> }>();
   const [ticket, setTicket] = useState<TicketState>({ state: 'manual' });
+  const [drawerProblem, setDrawerProblem] = useState<string>();
   const printer = useTicketPrinter(); const ticketRun = useRef(0);
   const refunds = quotes.filter((quote) => Number(quote.refund_due_mxn ?? 0) > 0);
   const paidFor = (quoteId: string) => (quotePayments ?? payments).filter((item) => item.quote_id === quoteId).reduce((sum, item) => sum + Number(item.applied_mxn), 0);
@@ -73,7 +76,7 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   /** Shows the ticket. In the Mac app a real charge also prints by itself. */
   async function showTicket(result: ChargeResult, extra: { isReprint?: boolean; undo?: Record<string, string> } = {}) {
     const run = ++ticketRun.current;
-    setTicket({ state: 'manual' }); setDone({ ...result, ...extra }); setSelectedId(''); setTab('operation');
+    setTicket({ state: 'manual' }); setDrawerProblem(undefined); setDone({ ...result, ...extra }); setSelectedId(''); setTab('operation');
     try {
       const settings = await operationsApi.ticketSettings();
       if (run !== ticketRun.current) return;
@@ -87,7 +90,13 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
     // Nothing was collected: a wrong tap can still be taken back.
     const undo = request.prices && !request.payment && !(quotePayments ?? payments).some((item) => item.quote_id === request.quote.id)
       ? Object.fromEntries(Object.keys(request.prices).map((id) => { const line = request.quote.lines.find((item) => item.id === id)!; return [id, line.net_mxn ?? line.line_total_mxn]; })) : undefined;
-    await showTicket(result, { undo });
+    const shown = showTicket(result, { undo });
+    // Not awaited before the ticket: a drawer that does not answer must not hold back a registered charge.
+    if (result.payment && request.payment?.method === 'cash') {
+      const run = ticketRun.current;
+      void onCashCollected?.().then((problem) => { if (run === ticketRun.current) setDrawerProblem(problem); });
+    }
+    await shown;
   }
   async function undoFree(quote: Quote, prices: Record<string, string>) {
     if (await onCharge({ quote, prices })) { closeDone(); setSelectedId(quote.id); }
@@ -97,7 +106,7 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
     <header className="cash-status-bar"><span className="cash-open"><i /> Caja abierta</span><span>Apertura <b>{new Date(open.opened_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</b></span><span>Fondo <b>{money(open.opening_mxn)}</b> / <b>{money(open.opening_usd, 'USD')}</b></span><span>Efectivo <b className="positive">{money(open.physical_mxn)}</b> / <b className="positive">{money(open.physical_usd, 'USD')}</b></span>{onOpenDrawer && <button type="button" className="secondary-action open-drawer-action" disabled={busy} onClick={() => void onOpenDrawer()}>Abrir cajón</button>}</header>
     {tab === 'operation' && <><div className="cash-summary"><article><small>Ingresos en efectivo</small><b>{money(summary.ingresos)}</b></article><article><small>Egresos y cambio</small><b>{money(summary.egresos)}</b></article><article><small>Pagos con tarjeta</small><b>{money(summary.tarjetas)}</b></article><article><small>Pendientes</small><b>{pending.length}</b></article></div><div className="cash-workspace operation-only">
       <aside className="receivables">{refunds.length > 0 && <><div className="panel-kicker">DEVOLUCIONES PENDIENTES</div>{refunds.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <div className="refund-due" key={quote.id}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>Estudio cancelado después de pagar · Folio {quote.id.slice(0, 8).toUpperCase()}</span><button type="button" className="secondary-action" disabled={busy || !onRefund} onClick={() => void onRefund?.(quote.id)}>Registrar devolución de {money(quote.refund_due_mxn ?? 0)}</button></div>; })}<div className="refund-gap" /></>}<div className="panel-kicker">POR COBRAR</div>{pending.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <button className={selectedId === quote.id ? 'selected' : ''} key={quote.id} onClick={() => { closeDone(); setSelectedId(quote.id); }}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>{lineNames(quote).join(', ')}</span><small>Folio {quote.id.slice(0, 8).toUpperCase()}{paidFor(quote.id) > 0 ? ` · abonado ${money(paidFor(quote.id))}` : ''}</small><b>{money(Math.max(0, quoteChargeMxn(quote) - paidFor(quote.id)))}</b></button>; })}{!pending.length && <div className="empty-compact">No hay saldos pendientes.</div>}</aside>
-      <article className="payment-panel"><div className="panel-kicker">NUEVO COBRO</div>{done ? <ChargeDone receipt={done.settings && receiptFor(done, done.settings)} settings={done.settings} ticket={ticket} isReprint={done.isReprint} busy={busy} onPrint={() => { if (done.settings) void printTicket(done, done.settings); }} onUndo={done.undo && (() => void undoFree(done.quote, done.undo!))} onNext={closeDone} />
+      <article className="payment-panel"><div className="panel-kicker">NUEVO COBRO</div>{done ? <ChargeDone receipt={done.settings && receiptFor(done, done.settings)} settings={done.settings} ticket={ticket} drawerProblem={drawerProblem} isReprint={done.isReprint} busy={busy} onPrint={() => { if (done.settings) void printTicket(done, done.settings); }} onUndo={done.undo && (() => void undoFree(done.quote, done.undo!))} onNext={closeDone} />
         : selected ? <PaymentPanel key={selected.id} quote={selected} patient={patient} chargeMxn={quoteChargeMxn(selected)} paidMxn={paidFor(selected.id)} activeRate={activeRate} busy={busy} onCharge={(request) => void charge(request)} />
         : <div className="empty-detail">Selecciona una cotización pendiente.</div>}</article>
     </div></>}

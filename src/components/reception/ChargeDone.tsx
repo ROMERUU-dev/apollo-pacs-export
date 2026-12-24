@@ -27,8 +27,8 @@ export function ReceiptPaper({ receipt, settings }: { receipt: ReceiptDocument; 
 export type TicketState = { state: 'printing' | 'sent' | 'failed' | 'manual'; message?: string };
 
 /** What the cashier sees right after charging: the change to give back and the ticket. */
-export function ChargeDone({ receipt, settings, ticket, isReprint = false, busy, onPrint, onUndo, onNext }: {
-  receipt?: ReceiptDocument; settings?: TicketSettings; ticket: TicketState; isReprint?: boolean; busy: boolean;
+export function ChargeDone({ receipt, settings, ticket, drawerProblem, isReprint = false, busy, onPrint, onUndo, onNext }: {
+  receipt?: ReceiptDocument; settings?: TicketSettings; ticket: TicketState; drawerProblem?: string; isReprint?: boolean; busy: boolean;
   onPrint: () => void; onUndo?: () => void; onNext: () => void;
 }) {
   const free = !!receipt && Number(receipt.total.amount) === 0;
@@ -38,6 +38,7 @@ export function ChargeDone({ receipt, settings, ticket, isReprint = false, busy,
     {ticket.state === 'printing' && <p>Imprimiendo ticket…</p>}
     {ticket.state === 'sent' && <p>Ticket enviado a la impresora.</p>}
     {ticket.state === 'failed' && <div className="inline-notice error" role="alert">El ticket no salió. {ticket.message}</div>}
+    {drawerProblem && <div className="inline-notice error" role="alert">{drawerProblem}</div>}
     <div className="charge-actions">
       <button type="button" className="primary-action" onClick={onNext}>{isReprint ? 'Cerrar' : 'Siguiente cobro'}</button>
       <button type="button" className="secondary-action" disabled={ticket.state === 'printing' || !receipt} onClick={onPrint}>{ticket.state === 'sent' ? 'Imprimir otra vez' : 'Imprimir ticket'}</button>
