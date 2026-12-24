@@ -326,6 +326,11 @@ small.brand-sub { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: #8a
 .unassigned-search > label { display: grid; gap: 7px; color: #b0b8c6; font-size: 12px; }
 .unassigned-recent { margin: 16px 18px 0; }.unassigned-recent h3 { margin: 0 0 8px; font-size: 14px; }
 .unassigned-recent__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #1d222a; font-size: 12px; }.unassigned-recent__row small { display: block; margin-top: 3px; color: var(--muted); }
+.message-urgent { padding: 2px 7px; border-radius: 6px; color: #fff; background: #a83a32; font-size: 11px; font-style: normal; font-weight: 600; }
+.message-thread { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.message-thread li { justify-self: start; max-width: 80%; padding: 9px 12px; border: 1px solid #232834; border-radius: 8px; background: var(--card); }.message-thread li.sent { justify-self: end; border-color: rgba(210,105,74,.45); }
+.message-thread p { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }.message-thread small, .message-reply > small { color: var(--muted); font-size: 11px; }
+.message-reply { display: grid; gap: 8px; }.message-reply .primary-action { font-size: 13px; }.message-reply label { display: grid; gap: 7px; color: #b0b8c6; font-size: 12px; }.message-reply textarea { resize: vertical; }
 @media (max-width: 800px) { .unassigned-layout { grid-template-columns: 1fr; }.unassigned-list { border-right: 0; border-bottom: 1px solid #1e222b; } }
 .suggestion-orders input[type="radio"] { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
 .suggestion-orders label > span small { color: var(--muted); }

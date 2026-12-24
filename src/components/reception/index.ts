@@ -5,6 +5,7 @@ export { OfferingComponentsDialog } from './OfferingComponentsDialog';
 export { ReferringPhysicianField } from './ReferringPhysicianField';
 export { ReferringPhysiciansDirectory } from './ReferringPhysiciansDirectory';
 export { UnassignedStudiesTray } from './UnassignedStudiesTray';
+export { ViewerMessages } from './ViewerMessages';
 export { WrongPatientPanel } from './WrongPatientPanel';
 export { ReceptionStudies } from './ReceptionStudies';
 export { PhoneField, composePhone, phoneProblem, PHONE_COUNTRIES } from './PhoneField';
