@@ -264,6 +264,14 @@ small.brand-sub { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: #8a
 .referring-field__new input { font-size: 12px; }
 .patient-form .referring-field label { font-size: 12px; }
 .apollo-dialog > .referring-field { margin-bottom: 14px; }
+.referring-field--closed { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: #9098a6; font-size: 12px; }
+.referring-field--closed b { color: #e9ebf1; font-weight: 600; }
+.referring-field--open { grid-template-columns: auto 1fr; align-items: center; padding: 12px; border: 1px solid #2b2f37; border-radius: 6px; }
+.referring-field--open > * { grid-column: 1 / -1; }
+.referring-field--open > .referring-field__add { grid-column: 1; }
+.referring-field--open > .referring-field__close { grid-column: 2; justify-self: end; }
+.referring-field .text-button { padding: 6px 4px; border: 0; color: #eda68a; background: none; font-size: 12px; font-weight: 500; }
+.referring-field .text-button:hover { text-decoration: underline; }
 /* Médicos referentes (Recepción): directorio. */
 .physician-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
 .physician-filters .search-box { flex: 1 1 280px; }

@@ -103,4 +103,22 @@ describe('QuotePatientDialog referring physician', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ana López/ }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('m1'));
   });
+
+  it('asks for the patient first and keeps the physician behind a button', async () => {
+    api.patients.mockResolvedValue([ana]);
+    const onSelect = vi.fn();
+    render(<Host onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: /Paciente existente/ }));
+    expect(screen.queryByLabelText('Médico que refiere')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar médico' }));
+    await waitFor(() => expect(document.querySelectorAll('datalist option').length).toBe(2));
+    fireEvent.change(screen.getByLabelText('Médico que refiere'), { target: { value: 'Dr. Héctor Báez' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    expect(screen.getByText('Dr. Héctor Báez')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar' }));
+    expect(screen.getByRole('button', { name: 'Agregar médico' })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/expediente o teléfono/), { target: { value: 'Ana' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Ana López/ }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith(''));
+  });
 });

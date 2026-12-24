@@ -13,6 +13,8 @@ interface Props {
   initialText?: string;
   /** Reports a typed name that was neither picked nor saved ('' when there is none). */
   onUnresolvedChange?: (text: string) => void;
+  /** Starts as an "Agregar médico" button, so the field does not compete with the main one of the dialog. */
+  collapsible?: boolean;
 }
 
 export const unresolvedPhysicianMessage = (text: string) =>
@@ -24,7 +26,7 @@ export const unresolvedPhysicianMessage = (text: string) =>
  * Empty means the patient came on their own. A name that is neither picked nor saved blocks the
  * surrounding form, so the order never loses the physician silently.
  */
-export function ReferringPhysicianField({ value, onChange, name, disabled, initialText = '', onUnresolvedChange }: Props) {
+export function ReferringPhysicianField({ value, onChange, name, disabled, initialText = '', onUnresolvedChange, collapsible = false }: Props) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [physicians, setPhysicians] = useState<ReferringPhysician[]>([]);
@@ -35,6 +37,7 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [open, setOpen] = useState(false);
 
   // Also reloads when the value is a physician this copy does not know: another copy just added it.
   const known = !value || physicians.some((p) => p.id === value);
@@ -61,11 +64,12 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
   }, [unresolved]);
 
   function pick(physician: ReferringPhysician) {
-    setText(physician.full_name); onChange(physician.id); closeNew();
+    setText(physician.full_name); onChange(physician.id); closeNew(); setOpen(false);
   }
 
   function onType(next: string) {
-    setText(next); setError(undefined);
+    // Stays open while typing: a name can match halfway through a longer one.
+    setText(next); setError(undefined); setOpen(true);
     const match = physicians.find((p) => foldName(p.full_name) === foldName(next));
     onChange(match ? match.id : '');
     if (match) closeNew();
@@ -100,12 +104,26 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); void save(); }
   }
 
+  // A name that is neither picked nor saved keeps the field open, so it cannot be overlooked.
+  if (collapsible && !open && !unresolved) {
+    return (
+      <div className="referring-field referring-field--closed">
+        {value ? <>
+          <span>Médico que refiere: <b>{selected?.full_name ?? '…'}</b></span>
+          <button type="button" className="text-button" disabled={disabled} onClick={() => setOpen(true)}>Cambiar</button>
+          <button type="button" className="text-button" disabled={disabled} onClick={() => { setText(''); onChange(''); }}>Quitar</button>
+        </> : <button type="button" className="secondary-action" aria-expanded={false} disabled={disabled} onClick={() => setOpen(true)}>Agregar médico</button>}
+      </div>
+    );
+  }
+
   return (
-    <div className="referring-field">
+    <div className={collapsible ? 'referring-field referring-field--open' : 'referring-field'}>
       <label>
         Médico que refiere
         <input
           ref={inputRef}
+          autoFocus={collapsible && open}
           list={listId}
           value={text}
           disabled={disabled}
@@ -137,6 +155,7 @@ export function ReferringPhysicianField({ value, onChange, name, disabled, initi
         </div>
       )}
       {error && <small className="referring-field__error">{error}</small>}
+      {collapsible && !adding && !unresolved && <button type="button" className="text-button referring-field__close" onClick={() => setOpen(false)}>{value ? 'Listo' : 'Cerrar'}</button>}
     </div>
   );
 }
