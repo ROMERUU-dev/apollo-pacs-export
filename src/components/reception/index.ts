@@ -1,4 +1,5 @@
-export { CashModule } from './CashModule';
+export { CashModule, type ChargeResult } from './CashModule';
+export type { ChargeRequest } from './PaymentPanel';
 export { QuotePatientDialog } from './QuotePatientDialog';
 export { OrderManagementDialog } from './OrderManagementDialog';
 export { OfferingComponentsDialog } from './OfferingComponentsDialog';
