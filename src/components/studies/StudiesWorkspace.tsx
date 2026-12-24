@@ -4,6 +4,7 @@ import { getStudies, launchStudyViewer, safeViewerUrl } from '../../api/studies'
 import type { PaginatedStudies, StudySearchParams, StudySummary } from '../../api/studies';
 import type { StudyStatus } from '../../models';
 import { EmptyState, ErrorState, LoadingState } from '../states';
+import { CLINIC_TIME_ZONE } from '../../lib/clinicTime';
 
 const PAGE_SIZE = 20;
 const MODALITIES = ['', 'DX', 'CT', 'MR', 'US', 'MG', 'CR'];
@@ -46,6 +47,7 @@ function formatDate(value?: string): string {
   return new Intl.DateTimeFormat('es-MX', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: CLINIC_TIME_ZONE,
   }).format(date);
 }
 

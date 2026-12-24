@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { operationsApi, type CashAccess, type CashMovement, type CashSession, type Currency, type ExchangeRate, type Patient, type Payment, type Quote, type TicketSettings } from '../../api/operations';
-import { cardOverpayLimit, cashMovementLabel, cashSummary, moneyOrZero, paymentPreview } from '../../domain/reception';
+import { cashMovementLabel, cashSummary, moneyOrZero } from '../../domain/reception';
 import { TicketPreview } from './TicketPreview';
+import { PaymentPanel, type ChargeRequest } from './PaymentPanel';
+import { ChargeDone, type TicketState } from './ChargeDone';
+import { chargeReceipt, quoteFolio } from './chargeReceipt';
+import { useTicketPrinter } from './useTicketPrinter';
 import { FRESH_AUTHENTICATION_MESSAGE } from '../../api/client';
 import { apolloReauthenticateURL } from '../../auth';
 
@@ -15,12 +19,16 @@ export const quoteChargeMxn = (quote: Quote) => Number(quote.payable_mxn ?? quot
 const isCancelledLine = (quote: Quote, lineId: string) => !!quote.cancelled_line_ids?.includes(lineId);
 const lineNames = (quote: Quote) => quote.lines.map((line) => isCancelledLine(quote, line.id) ? `${line.name_snapshot} (cancelado)` : line.name_snapshot);
 
-export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onUnlock, onLock, onOpen, onPay, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer }: {
+/** The quote as it was left after charging, and the payment when there was one. */
+export interface ChargeResult { quote: Quote; payment?: Payment }
+
+export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onUnlock, onLock, onOpen, onCharge, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer }: {
   needsReauth?: boolean; access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[];
   /** Every payment of every session: a quote partly paid in an earlier session keeps only its real balance. */
   quotePayments?: Payment[]; activeRate?: ExchangeRate; busy: boolean;
   onUnlock: () => Promise<void>; onLock: () => Promise<void>; onOpen: (mxn: string, usd: string) => Promise<void>;
-  onPay: (quoteId: string, amount: string, currency: Currency, method: 'cash' | 'card') => Promise<void>;
+  /** Resolves to undefined when it could not be charged (the page already shows why). */
+  onCharge: (request: ChargeRequest) => Promise<ChargeResult | undefined>;
   onMovement: (kind: 'deposit' | 'withdrawal', currency: Currency, amount: string) => Promise<void>;
   /** Gives back in cash what was collected for a study cancelled after payment. */
   onRefund?: (quoteId: string) => Promise<void>;
@@ -35,14 +43,13 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   const prepare = (reason: 'cash_opening' | 'cash_closing') => <div className="drawer-first"><p>Abre el cajón, cuenta el efectivo y captura el total.</p><button type="button" className="primary-action" disabled={busy} onClick={async () => { await onPrepareDrawer?.(reason); setDrawerOpenedFor(reason); }}>{reason === 'cash_opening' ? 'Abrir cajón para contar fondo' : 'Abrir cajón para el corte'}</button></div>;
   // Any quote not yet paid or cancelled is chargeable, including ones already scheduled to the worklist.
   const pending = quotes.filter((quote) => isChargeableQuote(quote.status) && !(quote.payable_mxn != null && Number(quote.payable_mxn) === 0 && !!quote.cancelled_line_ids?.length));
-  const [selectedId, setSelectedId] = useState(''); const [amount, setAmount] = useState(''); const [paymentError, setPaymentError] = useState<string>();
-  const [currency, setCurrency] = useState<Currency>('MXN'); const [method, setMethod] = useState<'cash' | 'card'>('cash');
+  const [selectedId, setSelectedId] = useState('');
+  const [done, setDone] = useState<ChargeResult & { settings?: TicketSettings; isReprint?: boolean; undo?: Record<string, string> }>();
+  const [ticket, setTicket] = useState<TicketState>({ state: 'manual' });
+  const printer = useTicketPrinter(); const ticketRun = useRef(0);
   const refunds = quotes.filter((quote) => Number(quote.refund_due_mxn ?? 0) > 0);
   const paidFor = (quoteId: string) => (quotePayments ?? payments).filter((item) => item.quote_id === quoteId).reduce((sum, item) => sum + Number(item.applied_mxn), 0);
   const selected = pending.find((quote) => quote.id === selectedId); const patient = patients.find((item) => item.id === selected?.patient_id);
-  const applied = (quotePayments ?? payments).filter((item) => item.quote_id === selectedId).reduce((sum, item) => sum + Number(item.applied_mxn), 0);
-  const debt = Math.max(0, (selected ? quoteChargeMxn(selected) : 0) - applied);
-  const { changeMxn: change } = paymentPreview(Number(amount || 0), debt, currency, method, activeRate ? Number(activeRate.mxn_per_usd) : undefined);
   const summary = useMemo(() => cashSummary(movements, payments), [movements, payments]);
 
   if (!access?.unlocked) return <section className="cash-lock"><div className="cash-icon"><Lock size={26} aria-hidden="true" /></div><h2>Caja</h2><p>Apertura, cobros, movimientos y corte.</p>{needsReauth ? <><div className="inline-notice warning" role="alert">{FRESH_AUTHENTICATION_MESSAGE}</div><a className="primary-action" href={apolloReauthenticateURL('/recepcion')}>Escribir contraseña</a></> : <button className="primary-action" disabled={busy} onClick={() => void onUnlock()}>Entrar a Caja</button>}</section>;
@@ -51,21 +58,52 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
 
   if (!open) return <section className="cash-module">{nav}{access.mode === 'development_bypass' && <div className="inline-notice warning">Modo de prueba: Caja se abrió sin pedir contraseña.</div>}{tab === 'open-close' ? <section className="cash-closed"><h2>Caja cerrada</h2><p>Cuenta el fondo en pesos y en dólares.</p>{countReady('cash_opening') ? <form onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); setDrawerOpenedFor(undefined); void onOpen(moneyOrZero(data.get('mxn')), moneyOrZero(data.get('usd'))); }}><label>Fondo MXN<input name="mxn" defaultValue="0" type="number" min="0" step=".01" /></label><label>Fondo USD<input name="usd" defaultValue="0" type="number" min="0" step=".01" /></label><button className="primary-action" disabled={busy}>Abrir caja</button></form> : prepare('cash_opening')}</section> : tab === 'settings' ? <TicketSettingsPanel /> : <div className="empty-detail cash-empty"><h2>Caja cerrada</h2><p>Ábrela en Apertura / Cierre.</p></div>}</section>;
 
-  function submitPayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!selected) return; setPaymentError(undefined);
-    if (method === 'card') {
-      const limit = cardOverpayLimit(Number(amount), debt, currency, activeRate ? Number(activeRate.mxn_per_usd) : undefined);
-      if (limit !== undefined) { setPaymentError(`Con tarjeta no hay cambio: cobra como máximo ${money(limit, currency)}.`); return; }
-    }
-    void onPay(selected.id, amount, currency, method).then(() => { setAmount(''); setSelectedId(''); });
+  const receiptFor = (result: ChargeResult, settings: TicketSettings, logoReference?: string) => {
+    const { quote, payment } = result;
+    const earlierPayments = (quotePayments ?? payments).filter((item) => item.quote_id === quote.id && item.id !== payment?.id && (!payment || item.created_at < payment.created_at));
+    return chargeReceipt({ settings, quote, payment, earlierPayments, patient: patients.find((item) => item.id === quote.patient_id), logoReference });
+  };
+  async function printTicket(result: ChargeResult, settings: TicketSettings) {
+    if (!printer.inMacApp) { window.print(); return; }
+    const run = ticketRun.current;
+    const update = (next: TicketState) => { if (run === ticketRun.current) setTicket(next); };
+    update({ state: 'printing' });
+    try { await printer.print((logoReference) => receiptFor(result, settings, logoReference)); update({ state: 'sent' }); }
+    catch (error) { update({ state: 'failed', message: error instanceof Error ? error.message : undefined }); }
   }
+  /** Shows the ticket. In the Mac app a real charge also prints by itself. */
+  async function showTicket(result: ChargeResult, extra: { isReprint?: boolean; undo?: Record<string, string> } = {}) {
+    const run = ++ticketRun.current;
+    setTicket({ state: 'manual' }); setDone({ ...result, ...extra }); setSelectedId(''); setTab('operation');
+    try {
+      const settings = await operationsApi.ticketSettings();
+      if (run !== ticketRun.current) return;
+      setDone({ ...result, ...extra, settings });
+      if (result.payment && !extra.isReprint && printer.inMacApp) await printTicket(result, settings);
+    } catch (error) { if (run === ticketRun.current) setTicket({ state: 'failed', message: error instanceof Error ? error.message : undefined }); }
+  }
+  async function charge(request: ChargeRequest) {
+    const result = await onCharge(request);
+    if (!result) return;
+    // Nothing was collected: a wrong tap can still be taken back.
+    const undo = request.prices && !request.payment && !(quotePayments ?? payments).some((item) => item.quote_id === request.quote.id)
+      ? Object.fromEntries(Object.keys(request.prices).map((id) => { const line = request.quote.lines.find((item) => item.id === id)!; return [id, line.net_mxn ?? line.line_total_mxn]; })) : undefined;
+    await showTicket(result, { undo });
+  }
+  async function undoFree(quote: Quote, prices: Record<string, string>) {
+    if (await onCharge({ quote, prices })) { closeDone(); setSelectedId(quote.id); }
+  }
+  function closeDone() { ticketRun.current += 1; setDone(undefined); }
   return <section className="cash-module">{nav}{access.mode === 'development_bypass' && <div className="inline-notice warning">Modo de prueba: Caja se abrió sin pedir contraseña.</div>}
     <header className="cash-status-bar"><span className="cash-open"><i /> Caja abierta</span><span>Apertura <b>{new Date(open.opened_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</b></span><span>Fondo <b>{money(open.opening_mxn)}</b> / <b>{money(open.opening_usd, 'USD')}</b></span><span>Efectivo <b className="positive">{money(open.physical_mxn)}</b> / <b className="positive">{money(open.physical_usd, 'USD')}</b></span>{onOpenDrawer && <button type="button" className="secondary-action open-drawer-action" disabled={busy} onClick={() => void onOpenDrawer()}>Abrir cajón</button>}</header>
     {tab === 'operation' && <><div className="cash-summary"><article><small>Ingresos en efectivo</small><b>{money(summary.ingresos)}</b></article><article><small>Egresos y cambio</small><b>{money(summary.egresos)}</b></article><article><small>Pagos con tarjeta</small><b>{money(summary.tarjetas)}</b></article><article><small>Pendientes</small><b>{pending.length}</b></article></div><div className="cash-workspace operation-only">
-      <aside className="receivables">{refunds.length > 0 && <><div className="panel-kicker">Devoluciones pendientes</div>{refunds.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <div className="refund-due" key={quote.id}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>Estudio cancelado después de pagar · Folio {quote.id.slice(0, 8).toUpperCase()}</span><button type="button" className="secondary-action" disabled={busy || !onRefund} onClick={() => void onRefund?.(quote.id)}>Registrar devolución de {money(quote.refund_due_mxn ?? 0)}</button></div>; })}<div className="refund-gap" /></>}<div className="panel-kicker">Por cobrar</div>{pending.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <button className={selectedId === quote.id ? 'selected' : ''} key={quote.id} onClick={() => { setSelectedId(quote.id); setAmount(''); setPaymentError(undefined); }}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>{lineNames(quote).join(', ')}</span><small>Folio {quote.id.slice(0, 8).toUpperCase()}{paidFor(quote.id) > 0 ? ` · abonado ${money(paidFor(quote.id))}` : ''}</small><b>{money(Math.max(0, quoteChargeMxn(quote) - paidFor(quote.id)))}</b></button>; })}{!pending.length && <div className="empty-compact">No hay saldos pendientes.</div>}</aside>
-      <article className="payment-panel"><div className="panel-kicker">Nuevo cobro</div>{selected ? <form onSubmit={submitPayment}><div className="payment-identity"><strong>{patient ? `${patient.last_name}, ${patient.first_name}` : 'Mostrador'}</strong><span>{lineNames(selected).join(' · ')}</span><small>Folio {selected.id.slice(0, 8).toUpperCase()}</small></div><dl><div><dt>Total</dt><dd>{money(quoteChargeMxn(selected))}</dd></div><div><dt>Saldo</dt><dd>{money(debt)}</dd></div></dl><label>Importe recibido<input value={amount} onChange={(event) => { setAmount(event.target.value); setPaymentError(undefined); }} required type="number" min=".01" step=".01" placeholder="0.00" /></label><div className="field-pair"><label>Moneda<select value={currency} onChange={(event) => { setCurrency(event.target.value as Currency); setPaymentError(undefined); }}><option>MXN</option><option>USD</option></select></label><label>Método<select value={method} onChange={(event) => { setMethod(event.target.value as 'cash' | 'card'); setPaymentError(undefined); }}><option value="cash">Efectivo</option><option value="card">Tarjeta</option></select></label></div>{currency === 'USD' && <p className="conversion-note">Tipo de cambio: 1 USD = {activeRate?.mxn_per_usd ?? 'sin configurar'} MXN</p>}<div className="change-preview"><span>Cambio en MXN</span><b>{money(change)}</b></div>{paymentError && <div className="inline-notice error" role="alert">{paymentError}</div>}<button className="payment-submit" disabled={busy || !amount || (currency === 'USD' && !activeRate)}>Registrar cobro</button></form> : <div className="empty-detail">Selecciona una cotización pendiente.</div>}</article>
+      <aside className="receivables">{refunds.length > 0 && <><div className="panel-kicker">Devoluciones pendientes</div>{refunds.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <div className="refund-due" key={quote.id}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>Estudio cancelado después de pagar · Folio {quote.id.slice(0, 8).toUpperCase()}</span><button type="button" className="secondary-action" disabled={busy || !onRefund} onClick={() => void onRefund?.(quote.id)}>Registrar devolución de {money(quote.refund_due_mxn ?? 0)}</button></div>; })}<div className="refund-gap" /></>}<div className="panel-kicker">Por cobrar</div>{pending.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <button className={selectedId === quote.id ? 'selected' : ''} key={quote.id} onClick={() => { closeDone(); setSelectedId(quote.id); }}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>{lineNames(quote).join(', ')}</span><small>Folio {quote.id.slice(0, 8).toUpperCase()}{paidFor(quote.id) > 0 ? ` · abonado ${money(paidFor(quote.id))}` : ''}</small><b>{money(Math.max(0, quoteChargeMxn(quote) - paidFor(quote.id)))}</b></button>; })}{!pending.length && <div className="empty-compact">No hay saldos pendientes.</div>}</aside>
+      <article className="payment-panel"><div className="panel-kicker">Nuevo cobro</div>{done ? <ChargeDone receipt={done.settings && receiptFor(done, done.settings)} settings={done.settings} ticket={ticket} isReprint={done.isReprint} busy={busy} onPrint={() => { if (done.settings) void printTicket(done, done.settings); }} onUndo={done.undo && (() => void undoFree(done.quote, done.undo!))} onNext={closeDone} />
+        : selected ? <PaymentPanel key={selected.id} quote={selected} patient={patient} chargeMxn={quoteChargeMxn(selected)} paidMxn={paidFor(selected.id)} activeRate={activeRate} busy={busy} onCharge={(request) => void charge(request)} />
+        : <div className="empty-detail">Selecciona una cotización pendiente.</div>}</article>
     </div></>}
-    {tab === 'movements' && <section className="cash-ledger standalone-ledger"><div className="panel-kicker">Movimientos de esta caja</div><form className="movement-form" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); void onMovement(String(data.get('kind')) as 'deposit' | 'withdrawal', String(data.get('currency')) as Currency, String(data.get('amount'))).then(() => form.reset()); }}><select name="kind"><option value="deposit">Entrada</option><option value="withdrawal">Egreso</option></select><select name="currency"><option>MXN</option><option>USD</option></select><input name="amount" type="number" min=".01" step=".01" placeholder="Monto" required /><button disabled={busy}>Registrar</button></form><div className="movement-list">{movements.map((item) => <div key={item.id}><span>{cashMovementLabel(item.kind)}<small>{new Date(item.created_at).toLocaleTimeString('es-MX')} · {item.currency}</small></span><b>{money(item.amount, item.currency)}</b></div>)}{!movements.length && <div className="empty-compact">Sin movimientos.</div>}</div></section>}
+    {tab === 'movements' && <section className="cash-ledger standalone-ledger"><div className="panel-kicker">Movimientos de esta caja</div><form className="movement-form" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); void onMovement(String(data.get('kind')) as 'deposit' | 'withdrawal', String(data.get('currency')) as Currency, String(data.get('amount'))).then(() => form.reset()); }}><select name="kind"><option value="deposit">Entrada</option><option value="withdrawal">Egreso</option></select><select name="currency"><option>MXN</option><option>USD</option></select><input name="amount" type="number" min=".01" step=".01" placeholder="Monto" required /><button disabled={busy}>Registrar</button></form><div className="movement-list">{movements.map((item) => <div key={item.id}><span>{cashMovementLabel(item.kind)}<small>{new Date(item.created_at).toLocaleTimeString('es-MX')} · {item.currency}</small></span><b>{money(item.amount, item.currency)}</b></div>)}{!movements.length && <div className="empty-compact">Sin movimientos.</div>}</div>
+      <div className="session-payments"><div className="panel-kicker">Cobros de esta caja</div><div className="movement-list">{payments.map((item) => { const quote = quotes.find((entry) => entry.id === item.quote_id); const p = patients.find((entry) => entry.id === quote?.patient_id); return <div key={item.id}><span>{p ? `${p.last_name}, ${p.first_name}` : 'Mostrador'}<small>{new Date(item.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} · Folio {quoteFolio(item.quote_id)}</small></span><b>{money(item.applied_mxn)}</b>{quote && <button type="button" className="secondary-action" onClick={() => void showTicket({ quote, payment: item }, { isReprint: true })}>Ver ticket</button>}</div>; })}{!payments.length && <div className="empty-compact">Sin cobros.</div>}</div></div></section>}
     {tab === 'open-close' && <footer className="cash-close"><div><div className="panel-kicker">Corte de caja</div><p>Esperado: <b>{money(open.physical_mxn)}</b> y <b>{money(open.physical_usd, 'USD')}</b></p></div>{countReady('cash_closing') ? <form onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); setDrawerOpenedFor(undefined); void onClose(moneyOrZero(data.get('mxn')), moneyOrZero(data.get('usd'))); }}><label>Conteo final MXN<input name="mxn" type="number" min="0" step=".01" required /></label><label>Conteo final USD<input name="usd" type="number" min="0" step=".01" required /></label><button className="danger-action" disabled={busy}>Cerrar y generar corte</button></form> : prepare('cash_closing')}</footer>}
     {tab === 'settings' && <TicketSettingsPanel />}
     <p className="integration-note">El ticket no es comprobante fiscal.</p>

@@ -9,6 +9,7 @@ import { PdfPrintError, printApiPdf } from '../../lib/printPdf';
 import { StudyDeliveryDialog } from '../studies/StudyDeliveryDialog';
 import { studyHasPatient } from '../../domain/resultsDelivery';
 import { StudyThumb } from '../studies/StudyThumb';
+import { CLINIC_TIME_ZONE } from '../../lib/clinicTime';
 
 /**
  * Recepción · Estudios: buscar un estudio, ver sus imágenes (visor en modo consulta) e imprimir
@@ -35,7 +36,7 @@ function when(value?: string): string {
   if (!value) return 'Fecha no disponible';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: CLINIC_TIME_ZONE });
 }
 
 /** Sin paciente ligado (patient_id vacío) no hay a quién mandarle el enlace. */
