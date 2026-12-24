@@ -6,11 +6,11 @@ import { ViewerMessages, readablePhone } from './ViewerMessages';
 
 const chat = (over: Partial<ViewerMessage> = {}): ViewerMessage => ({
   id: 'c1', contact_name: 'Ana', phone_last4: '4567', status: 'open', needs_reply: true, urgent: true, can_reply: true,
-  reply_until: '2026-12-25T04:00:00Z', opened_at: '2026-12-24T04:00:00Z', last_message_at: '2026-12-24T04:00:00Z', ...over,
+  reply_until: '2026-12-25T04:00:00Z', bot_paused: false, bot_paused_until: null, opened_at: '2026-12-24T04:00:00Z', last_message_at: '2026-12-24T04:00:00Z', ...over,
 });
-function serve(item: ViewerMessage, phone: string | null = '5216381234567') {
+function serve(item: ViewerMessage, phone: string | null = '5216381234567', photo = false) {
   vi.spyOn(viewerMessagesApi, 'list').mockResolvedValue([item]);
-  vi.spyOn(viewerMessagesApi, 'read').mockResolvedValue({ ...item, phone, messages: [{ id: 'm1', direction: 'in', text: 'La placa sale en negro', status: 'received', created_at: '2026-12-24T04:00:00Z' }] });
+  vi.spyOn(viewerMessagesApi, 'read').mockResolvedValue({ ...item, phone, messages: [{ id: 'm1', direction: 'in', text: 'La placa sale en negro', status: 'received', has_image: photo, created_at: '2026-12-24T04:00:00Z' }] });
 }
 
 describe('ViewerMessages', () => {
@@ -19,7 +19,7 @@ describe('ViewerMessages', () => {
 
   it('shows the message, its priority and sends an answer', async () => {
     serve(chat());
-    const reply = vi.spyOn(viewerMessagesApi, 'reply').mockResolvedValue({ id: 'm2', direction: 'out', text: 'x', status: 'provider_accepted', created_at: '' });
+    const reply = vi.spyOn(viewerMessagesApi, 'reply').mockResolvedValue({ id: 'm2', direction: 'out', text: 'x', status: 'provider_accepted', has_image: false, created_at: '' });
     const onChanged = vi.fn();
     render(<ViewerMessages onChanged={onChanged} />);
     expect(await screen.findByText('La placa sale en negro')).toBeTruthy();
@@ -52,6 +52,43 @@ describe('ViewerMessages', () => {
     expect(screen.queryByLabelText('Respuesta por WhatsApp')).toBeNull();
     fireEvent.click(screen.getByText('Cerrar recado'));
     await waitFor(() => expect(close).toHaveBeenCalledWith('c1'));
+  });
+
+  it('keeps the request when the server says it is still being sent', async () => {
+    serve(chat());
+    const reply = vi.spyOn(viewerMessagesApi, 'reply').mockRejectedValue(new ApiError('Ese mensaje todavía se está enviando.', 409));
+    render(<ViewerMessages />);
+    fireEvent.change(await screen.findByLabelText('Respuesta por WhatsApp'), { target: { value: 'Hola' } });
+    for (let n = 1; n <= 2; n += 1) {
+      await waitFor(() => expect((screen.getByText('Enviar') as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(screen.getByText('Enviar'));
+      await waitFor(() => expect(reply).toHaveBeenCalledTimes(n));
+    }
+    expect(reply.mock.calls.map((call) => call[2])).toEqual(['req-1', 'req-1']);
+  });
+
+  it('pauses the automatic answers on request', async () => {
+    serve(chat());
+    const take = vi.spyOn(viewerMessagesApi, 'take').mockImplementation(async () => { const taken = chat({ bot_paused: true, bot_paused_until: '2026-12-24T06:00:00Z' }); serve(taken); return taken; });
+    render(<ViewerMessages />);
+    fireEvent.click(await screen.findByText('Pausarlas ya'));
+    expect(await screen.findByText(/en pausa hasta las 11:00/)).toBeTruthy();
+    expect(take).toHaveBeenCalledWith('c1');
+    expect(screen.queryByText('Pausarlas ya')).toBeNull();
+  });
+
+  it('shows the photos, and says when WhatsApp no longer has one', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:foto'), revokeObjectURL: vi.fn() }));
+    serve(chat(), undefined, true);
+    const image = vi.spyOn(viewerMessagesApi, 'image').mockResolvedValue(new Blob(['x']));
+    const view = render(<ViewerMessages />);
+    expect((await screen.findByAltText('Foto que mandó el paciente') as HTMLImageElement).src).toBe('blob:foto');
+    expect(image).toHaveBeenCalledWith('c1', 'm1');
+    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:foto');
+    image.mockRejectedValue(new ApiError('x', 410));
+    render(<ViewerMessages />);
+    expect(await screen.findByText('La foto ya no está disponible.')).toBeTruthy();
   });
 
   it('formats foreign numbers with their code', () => {

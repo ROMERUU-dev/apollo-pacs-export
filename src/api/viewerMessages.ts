@@ -1,4 +1,5 @@
-import { apiRequest } from './client';
+import { apiRequest, ApiError } from './client';
+import { apiConfig } from './config';
 
 /** Recado que un paciente dejó por WhatsApp fuera de horario porque el visor no le funciona. */
 export interface ViewerMessage {
@@ -11,10 +12,13 @@ export interface ViewerMessage {
   /** WhatsApp solo deja contestar 24 horas después del último mensaje del paciente. */
   can_reply: boolean;
   reply_until: string;
+  /** Mientras alguien atiende el chat, las respuestas automáticas están en pausa. */
+  bot_paused: boolean;
+  bot_paused_until: string | null;
   opened_at: string;
   last_message_at: string;
 }
-export interface ViewerMessageText { id: string; direction: 'in' | 'out'; text: string; status: string; created_at: string }
+export interface ViewerMessageText { id: string; direction: 'in' | 'out'; text: string; status: string; has_image: boolean; created_at: string }
 export interface ViewerMessageDetail extends ViewerMessage { phone: string | null; messages: ViewerMessageText[] }
 export interface ViewerMessageSummary { enabled: boolean; waiting: number; urgent_waiting: number }
 
@@ -32,5 +36,12 @@ export const viewerMessagesApi = {
   /** Repetir el mismo `requestId` no manda el mensaje dos veces. */
   reply: (id: string, text: string, requestId: string) =>
     required<ViewerMessageText>(`${chat(id)}/reply`, { method: 'POST', json: { text, request_id: requestId } }),
+  take: (id: string) => required<ViewerMessage>(`${chat(id)}/take`, { method: 'POST', json: {} }),
+  /** La foto se pide a WhatsApp cada vez; 410 si ya la borró. */
+  image: async (id: string, messageId: string): Promise<Blob> => {
+    const response = await fetch(`${apiConfig.baseUrl}${chat(id)}/messages/${encodeURIComponent(messageId)}/image`, { credentials: 'include', headers: { Accept: 'image/jpeg' } });
+    if (!response.ok) throw new ApiError('No se pudo abrir la foto.', response.status);
+    return response.blob();
+  },
   close: (id: string) => required<ViewerMessage>(`${chat(id)}/close`, { method: 'POST', json: {} }),
 };

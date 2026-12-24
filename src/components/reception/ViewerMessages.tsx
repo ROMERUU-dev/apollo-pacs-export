@@ -14,11 +14,30 @@ function friendlyError(error: unknown, action: string): string {
   return `Sin conexión, no se pudo ${action}. Revisa la red e intenta de nuevo.`;
 }
 const when = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: CLINIC_TIME_ZONE });
+const hour = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: CLINIC_TIME_ZONE });
 const nameOf = (item: ViewerMessage) => item.contact_name || 'Sin nombre';
 /** "5216381234567" → "638 123 4567"; los extranjeros se muestran con su clave. */
 export function readablePhone(value: string): string {
   const national = /^52(?:1)?(\d{3})(\d{3})(\d{4})$/.exec(value);
   return national ? `${national[1]} ${national[2]} ${national[3]}` : `+${value}`;
+}
+
+/** Foto del paciente. Se baja al abrir el recado y se suelta al salir. */
+function MessagePhoto({ chatId, messageId }: { chatId: string; messageId: string }) {
+  const [url, setUrl] = useState<string>();
+  const [problem, setProblem] = useState<'gone' | 'failed'>();
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let alive = true; let created: string | undefined;
+    viewerMessagesApi.image(chatId, messageId)
+      .then((blob) => { if (alive) { created = URL.createObjectURL(blob); setUrl(created); } })
+      .catch((e) => { if (alive) setProblem(e instanceof ApiError && (e.status === 410 || e.status === 415) ? 'gone' : 'failed'); });
+    return () => { alive = false; if (created) URL.revokeObjectURL(created); };
+  }, [chatId, messageId, tries]);
+  if (problem === 'gone') return <small>La foto ya no está disponible.</small>;
+  if (problem) return <button type="button" className="secondary-action" onClick={() => { setProblem(undefined); setTries((n) => n + 1); }}>Volver a cargar la foto</button>;
+  if (!url) return <small>Cargando foto…</small>;
+  return <a href={url} target="_blank" rel="noreferrer"><img className="message-photo" src={url} alt="Foto que mandó el paciente" /></a>;
 }
 
 /** Recados de WhatsApp sobre el visor: contestar mientras se pueda, llamar si ya pasó el plazo, y cerrar. */
@@ -71,8 +90,8 @@ export function ViewerMessages({ onChanged }: { onChanged?: () => void }) {
       try {
         await viewerMessagesApi.reply(detail.id, body, attempt.current.id);
       } catch (e) {
-        // WhatsApp lo rechazó: el siguiente intento es un mensaje nuevo.
-        if (e instanceof ApiError) attempt.current = undefined;
+        // WhatsApp lo rechazó: el siguiente intento es un mensaje nuevo. En otro error pudo haber salido.
+        if (e instanceof ApiError && e.status === 502) attempt.current = undefined;
         throw e;
       }
       attempt.current = undefined; setText('');
@@ -98,9 +117,12 @@ export function ViewerMessages({ onChanged }: { onChanged?: () => void }) {
           <div className="unassigned-typed"><strong>{nameOf(detail)}</strong><small>{detail.phone ? `Tel. ${readablePhone(detail.phone)}` : 'WhatsApp no comparte su teléfono'}</small></div>
           <ol className="message-thread" aria-label="Conversación">
             {detail.messages.map((message) => <li key={message.id} className={message.direction === 'out' ? 'sent' : undefined}>
-              <p>{message.text}</p><small>{message.direction === 'out' ? 'Clínica · ' : ''}{when(message.created_at)}{message.status === 'failed' ? ' · No se envió' : ''}</small>
+              {message.has_image && <MessagePhoto chatId={detail.id} messageId={message.id} />}<p>{message.text}</p><small>{message.direction === 'out' ? 'Clínica · ' : ''}{when(message.created_at)}{message.status === 'failed' ? ' · No se envió' : ''}</small>
             </li>)}
           </ol>
+          {detail.bot_paused_until
+            ? <div className="inline-notice">Respuestas automáticas en pausa hasta las {hour(detail.bot_paused_until)} o hasta cerrar el recado.</div>
+            : detail.can_reply && <div className="message-take"><small>Al contestar se pausan las respuestas automáticas.</small><button type="button" className="secondary-action" disabled={busy} onClick={() => void run(() => viewerMessagesApi.take(detail.id), 'pausar las respuestas automáticas')}>Pausarlas ya</button></div>}
           {detail.can_reply
             ? <form className="message-reply" onSubmit={send}>
               <label>Respuesta por WhatsApp<textarea value={text} rows={3} maxLength={4096} onChange={(event) => setText(event.target.value)} /></label>
