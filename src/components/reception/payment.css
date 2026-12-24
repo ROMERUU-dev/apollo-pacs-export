@@ -1,0 +1,36 @@
+/* Cobro de Caja */
+.pay { display: grid; gap: 16px; font-variant-numeric: tabular-nums; }
+.pay .payment-identity { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; border-radius: 8px; }
+.pay .payment-identity strong { font-size: 15px; }.pay .payment-identity small { font-size: 12px; }
+.pay-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.pay-lines li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid #20252e; font-size: 14px; }
+.pay-lines li > span { flex: 1; min-width: 0; }.pay-lines li b { min-width: 92px; text-align: right; }.pay-lines li s { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.pay-lines li.off > span,.pay-lines li.off b { color: var(--muted); font-weight: 400; }
+.pay-lines button { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+.pay-totals { display: grid; grid-template-columns: 1fr 1fr; padding: 6px 0; text-align: center; }
+.pay-totals > div + div { border-left: 1px solid #2a3140; }
+.pay-totals b { display: block; font-size: clamp(26px,3vw,38px); font-weight: 600; line-height: 1.2; }.pay-totals span { color: var(--muted); font-size: 13px; }
+.pay-totals > div + div b { color: var(--muted); }.pay-totals > div + .change b { color: var(--success); }.pay-totals > div + .pending b { color: var(--warning); }
+.payment-panel .pay-cash > label { display: block; margin-bottom: 6px; font-size: 13px; }
+.pay-row { display: grid; grid-template-columns: minmax(0,1fr) 116px auto; gap: 8px; }
+.pay-row input { min-height: 50px; font-size: 22px; font-weight: 600; }
+.pay .payment-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 50px; margin: 0; padding: 0 22px; border-radius: 8px; font-size: 16px; }
+.pay .pay-wide { width: 100%; }
+.pay-bills { display: grid; grid-template-columns: repeat(auto-fit,minmax(104px,1fr)); gap: 8px; margin-top: 10px; }
+.pay-bills button { display: grid; gap: 2px; min-height: 58px; padding: 8px; font-size: 16px; }.pay-bills small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.pay-lines button,.pay-bills button,.pay-discounts button { border-color: #303644; border-radius: 8px; color: #e9ebf1; background: var(--raised); }
+.pay-lines button.active,.pay-bills button.active,.pay-discounts button.active { border-color: var(--accent); background: rgba(210,105,74,.18); }
+.pay-discounts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid #20252e; border-bottom: 1px solid #20252e; }
+.pay-discounts > span,.payment-panel .pay-discounts label { color: var(--muted); font-size: 13px; }
+.pay-discounts button { min-width: 64px; min-height: 42px; font-size: 14px; }
+.pay-discounts label { display: flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }.payment-panel .pay-discounts label input { width: 100px; min-height: 42px; margin: 0; font-size: 15px; }
+.pay-card { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-color: #3d4659; border-radius: 8px; color: #e9ebf1; background: var(--raised); font-size: 15px; }
+.pay .conversion-note { margin: 0; font-size: 12px; }.pay-cash .conversion-note { margin-top: 8px; }
+.charge-done { display: grid; gap: 14px; margin-top: 14px; }.charge-done h3 { margin: 0; font-size: 18px; }.charge-done > p { margin: 0; color: var(--muted); font-size: 13px; }
+.charge-change { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px; border: 1px solid #28543f; border-radius: 8px; background: #11241c; }.charge-change b { color: var(--success); font-size: 34px; font-variant-numeric: tabular-nums; }
+.charge-actions { display: flex; flex-wrap: wrap; gap: 8px; }.charge-actions button { min-height: 44px; border-radius: 8px; }
+.charge-ticket .row { display: flex; justify-content: space-between; gap: 12px; margin: 5px 0; text-align: left; }.charge-ticket .row b { white-space: nowrap; }.charge-ticket .total { margin-top: 9px; font-size: 15px; }.charge-ticket footer { margin-top: 12px; }
+/* The rows have no dot, so the name takes the whole width instead of the 7px kept for it. */
+.standalone-ledger .movement-list span { flex: 1; grid-template-columns: 1fr; gap: 2px; font-size: 13px; }.standalone-ledger .movement-list small { grid-column: 1; font-size: 11px; }.standalone-ledger .movement-list > div { align-items: center; }.standalone-ledger .movement-list b { font-size: 13px; }
+.session-payments { margin-top: 20px; }.session-payments .movement-list { max-height: none; }.session-payments .movement-list button { padding: 5px 10px; font-size: 12px; }
+@media (max-width: 560px) { .pay-row { grid-template-columns: 1fr 104px; }.pay-row .payment-submit { grid-column: 1 / -1; }.pay-lines li { flex-wrap: wrap; }.pay-discounts label { margin-left: 0; } }

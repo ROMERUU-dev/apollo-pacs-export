@@ -9,6 +9,7 @@ import { FilmPrintDialog } from '../components/filmPrint';
 import { StudyThumb } from '../components/studies/StudyThumb';
 import { StudyDeliveryDialog } from '../components/studies/StudyDeliveryDialog';
 import { studyHasPatient } from '../domain/resultsDelivery';
+import { clinicTimeLabel } from '../lib/clinicTime';
 import {
   closeViewerWindow,
   openViewerWindow,
@@ -52,16 +53,6 @@ const FILM_MODALITIES = new Set(['DX', 'CR', 'DR', 'MG', 'PX', 'IO']);
 /** DICOM person name ("CASTRO MUÑOZ^ADILENE^^^") as read by people: "CASTRO MUÑOZ ADILENE". */
 export function displayName(raw?: string): string {
   return (raw || '').split('^').map((p) => p.trim()).filter(Boolean).join(' ') || 'Paciente sin nombre';
-}
-
-function timeLabel(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  const hm = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-  return sameDay ? hm : `${d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} ${hm}`;
 }
 
 /**
@@ -269,7 +260,7 @@ export function DoctorPage() {
               {isFresh && <i className="studylist__new">Nuevo</i>}
               <span className={`studylist__meta${growing[study.id] ? ' is-growing' : ''}`}>
                 {study.instanceCount} img{growing[study.id] ? ' · llegando' : ''}
-                {study.performedAt ? <em>{timeLabel(study.performedAt)}</em> : null}
+                {study.performedAt ? <em>{clinicTimeLabel(study.performedAt)}</em> : null}
               </span>
               {study.status === 'error' && <i className="urgent-chip">Urgente</i>}
               {study.viewerAvailable && <i className="studylist__open" aria-hidden="true">Abrir</i>}
@@ -297,7 +288,7 @@ export function DoctorPage() {
       {notice && <div className="inline-notice doctor-error">{notice}</div>}
       {error && <div className="inline-notice error doctor-error">{error}</div>}
     </section>
-    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${timeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
+    {delivering && <StudyDeliveryDialog desk="doctor" studyId={delivering.id} patientName={displayName(delivering.patientName)} studyLabel={`${delivering.modality ? `${delivering.modality} · ` : ''}${delivering.description || 'Estudio'}${delivering.performedAt ? ` · ${clinicTimeLabel(delivering.performedAt)}` : ''}`} onClose={() => setDelivering(undefined)} />}
     {printing && <FilmPrintDialog study={printing} printer={printer} onClose={() => setPrinting(undefined)} />}
   </div>;
 }
