@@ -3,8 +3,9 @@ import { Search, Settings } from 'lucide-react';
 import { isFreshAuthenticationError, potentialDuplicateCandidates } from '../api/client';
 import { getStudies, type StudySummary } from '../api/studies';
 import { operationsApi, type CashAccess, type CashMovement, type CashSession, type CatalogItem, type ExchangeRate, type Order, type OfferingComponent, type Patient, type Payment, type Quote } from '../api/operations';
-import { CashModule, type ChargeRequest, type ChargeResult, OfferingComponentsDialog, OrderManagementDialog, QuotePatientDialog, ReceptionStudies, ReferringPhysicianField, ReferringPhysiciansDirectory, UnassignedStudiesTray } from '../components/reception';
+import { CashModule, type ChargeRequest, type ChargeResult, OfferingComponentsDialog, OrderManagementDialog, QuotePatientDialog, ReceptionStudies, ReferringPhysicianField, ReferringPhysiciansDirectory, UnassignedStudiesTray, ViewerMessages } from '../components/reception';
 import { unassignedStudiesApi } from '../api/unassignedStudies';
+import { viewerMessagesApi } from '../api/viewerMessages';
 import { PhoneField, composePhone, phoneProblem } from '../components/reception/PhoneField';
 import { BirthDateField, birthDateProblem, parseBirthDate } from '../components/reception/BirthDateField';
 import { OperationalWorklistTable } from '../components/worklist';
@@ -13,8 +14,8 @@ import { useOperationalWorklist } from '../hooks/useOperationalWorklist';
 import { catalogTotalMxn, foldText, orderStatusLabel, patientListName } from '../domain/reception';
 import { DeviceSettingsPanel, DeviceStatusPanel, openCashDrawerFor, useDesktopPlatform, type CashDrawerEvent } from '../platform/desktop';
 
-type Tab = 'catalog' | 'worklist' | 'orders' | 'studies' | 'physicians' | 'unassigned' | 'cash' | 'settings';
-const tabLabels: Record<Tab, string> = { catalog: 'Catálogo', worklist: 'Worklist', orders: 'Órdenes', studies: 'Estudios', physicians: 'Médicos referentes', unassigned: 'Sin paciente', cash: 'Caja', settings: 'Configuración' };
+type Tab = 'catalog' | 'worklist' | 'orders' | 'studies' | 'physicians' | 'unassigned' | 'messages' | 'cash' | 'settings';
+const tabLabels: Record<Tab, string> = { catalog: 'Catálogo', worklist: 'Worklist', orders: 'Órdenes', studies: 'Estudios', physicians: 'Médicos referentes', unassigned: 'Sin paciente', messages: 'Recados', cash: 'Caja', settings: 'Configuración' };
 const msg = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.';
 /** Brings the reception view back to its top: the window and any panel inside it that scrolled. */
 function scrollReceptionToTop(root: HTMLElement | null) {
@@ -64,6 +65,14 @@ export function ReceptionPage() {
     const timer = window.setInterval(check, 60_000);
     return () => { alive = false; window.clearInterval(timer); };
   }, []);
+  const [messages, setMessages] = useState({ shown: false, waiting: 0 });
+  // La pestaña sale cuando el bot toma recados o queda alguno sin contestar.
+  const checkMessages = useCallback(() => viewerMessagesApi.summary().then((value) => setMessages({ shown: value.enabled || value.waiting > 0, waiting: value.waiting })).catch(() => undefined), []);
+  useEffect(() => {
+    void checkMessages();
+    const timer = window.setInterval(() => { void checkMessages(); }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [checkMessages]);
   const desktop = useDesktopPlatform();
   async function prepareDrawer(reason: CashDrawerEvent, cashSessionId: string) {
     setError(undefined); setNotice(undefined);
@@ -197,7 +206,7 @@ export function ReceptionPage() {
   return <div className="screen-page">
     <h1 className="screen-title">Recepción</h1>
     <section className="module-shell reception-shell" ref={shellRef}>
-      <div className="module-toolbar"><nav className="segmented-tabs">{(['catalog', 'worklist', 'orders', 'studies', 'physicians', 'unassigned', 'cash'] as Tab[]).map((key) => <button className={tab === key ? 'active' : ''} onClick={() => setTab(key)} key={key}>{tabLabels[key]}{key === 'unassigned' && unassignedCount > 0 && <span className="tab-badge" aria-label={`${unassignedCount} por unir`}>{unassignedCount}</span>}</button>)}</nav><span className="toolbar-spacer" />
+      <div className="module-toolbar"><nav className="segmented-tabs">{(['catalog', 'worklist', 'orders', 'studies', 'physicians', 'unassigned', 'messages', 'cash'] as Tab[]).filter((key) => key !== 'messages' || messages.shown || tab === 'messages').map((key) => <button className={tab === key ? 'active' : ''} onClick={() => setTab(key)} key={key}>{tabLabels[key]}{key === 'unassigned' && unassignedCount > 0 && <span className="tab-badge" aria-label={`${unassignedCount} por unir`}>{unassignedCount}</span>}{key === 'messages' && messages.waiting > 0 && <span className="tab-badge" aria-label={`${messages.waiting} sin contestar`}>{messages.waiting}</span>}</button>)}</nav><span className="toolbar-spacer" />
         {tab === 'catalog' && <button className="secondary-action" onClick={() => setShowAlta(!showAlta)}>Dar de alta estudio</button>}
         {tab === 'cash' && cashAccess?.unlocked && open && <span className="cash-pill"><i /> Caja abierta</span>}
         <button className="icon-action" aria-label="Configuración" onClick={() => setTab('settings')}><Settings size={17} aria-hidden="true" /></button>
@@ -231,6 +240,7 @@ export function ReceptionPage() {
 
       {tab === 'studies' && <ReceptionStudies />}
       {tab === 'physicians' && <ReferringPhysiciansDirectory />}
+      {tab === 'messages' && <ViewerMessages onChanged={() => void checkMessages()} />}
       {tab === 'unassigned' && <UnassignedStudiesTray onCountChange={setUnassignedCount} onChanged={() => Promise.all([load(), operational.refresh()]).then(() => undefined)} />}
 
       {tab === 'cash' && <CashModule needsReauth={needsReauth} access={cashAccess} open={open} quotes={quotes} patients={patients} movements={open ? movements.filter((item) => item.cash_session_id === open.id) : []} payments={open ? payments.filter((item) => item.cash_session_id === open.id) : []} quotePayments={payments} activeRate={activeRate} busy={busy} onUnlock={async () => { setBusy(true); setNeedsReauth(false); try { const access = await operationsApi.unlockCash(); setCashAccess(access); await loadCash(); } catch (e) { if (isFreshAuthenticationError(e)) { setNeedsReauth(true); } else { setError(msg(e)); } } finally { setBusy(false); } }} onLock={async () => { await operationsApi.lockCash(); setCashAccess({ unlocked: false, mode: 'locked' }); setCash([]); setMovements([]); setPayments([]); }} onOpen={(mxn, usd) => mutate(() => operationsApi.openCash(mxn, usd), 'Caja abierta.')} onCharge={chargeQuote} onMovement={(kind, currency, amount) => mutate(() => operationsApi.createCashMovement(open!.id, kind, currency, amount), 'Movimiento registrado.')} onRefund={open ? async (quoteId) => { await mutate(() => operationsApi.refundQuote(open.id, quoteId), 'Devolución registrada en caja.'); if (desktop.status.environment === 'macos') await openDrawerManually(open.id); } : undefined} onOpenDrawer={desktop.status.environment === 'macos' && open ? () => openDrawerManually(open.id) : undefined} onPrepareDrawer={desktop.status.environment === 'macos' ? (reason) => prepareDrawer(reason, reason === 'cash_closing' && open ? open.id : crypto.randomUUID()) : undefined} onClose={(mxn, usd) => mutate(() => operationsApi.closeCash(open!.id, mxn, usd), 'Caja cerrada y corte generado.')} />}
