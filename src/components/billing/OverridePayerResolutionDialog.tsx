@@ -34,7 +34,7 @@ export function OverridePayerResolutionDialog({ order, onClose, onOverridden }: 
     <section className="apollo-dialog" role="dialog" aria-modal="true" aria-labelledby="override-dialog-title">
       <header>
         <div><span className="panel-kicker">Excepción autorizada</span><h2 id="override-dialog-title">{order.description ?? 'Estudio'}</h2>
-          <p>Aplica solo a esta orden; la tarifa del convenio no cambia.</p></div>
+          <p>Aplica solo a esta orden. La tarifa del convenio no cambia.</p></div>
         <button className="icon-action" aria-label="Cerrar" onClick={onClose}>×</button>
       </header>
       {error && <div className="inline-notice error">{error}</div>}

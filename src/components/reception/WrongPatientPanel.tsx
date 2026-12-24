@@ -12,7 +12,7 @@ function friendlyError(error: unknown, action: string): string {
     if (error.status >= 500) return `El servidor tuvo un problema al ${action}. Intenta de nuevo en un momento.`;
     return `No se pudo ${action}. Revisa los datos e intenta de nuevo.`;
   }
-  return `Sin conexión con el servidor; no se pudo ${action}. Revisa la red e intenta de nuevo.`;
+  return `Sin conexión con el servidor, no se pudo ${action}. Revisa la red e intenta de nuevo.`;
 }
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const ageFrom = (birthDate: string) => Math.max(0, Math.floor((Date.now() - new Date(`${birthDate}T12:00:00`).getTime()) / 31_557_600_000));

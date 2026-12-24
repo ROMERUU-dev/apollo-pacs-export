@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }) => {
     if (path.endsWith('/studies') && route.request().method() === 'GET') body = [{ id: 'study-1', study_instance_uid: '1.2.3', patient_id: 'p1', patient_name: 'Prueba, Patricia', medical_record_number: 'AP-P-000001', accession_number: 'AP260705000002', description: 'Tórax AP', performed_at: new Date().toISOString(), modality: 'DX', modalities: ['DX'], status: 'completed', series_count: 1, instance_count: 1, viewer_available: true }];
     if (path.endsWith('/studies/study-1/delivery-options')) body = { patient_id: 'p1', email_masked: 'p***@example.com', phone_masked: '•••• 4567', email_configured: false, whatsapp_configured: false, email_consented: false, whatsapp_consented: false, notice_version: '2026-07' };
     if (path.endsWith('/studies/study-1/deliveries')) body = [];
+    if (path.endsWith('/studies/study-1/viewer-launch')) body = { viewer_url: '/ohif/viewer?StudyInstanceUIDs=1.2.3' };
     if (path.endsWith('/portal/redeem')) body = { study_id: 'study-1', patient_name: 'Patricia Prueba', description: 'Tórax AP', viewer_url: '/ohif/viewer?patientPortal=1&StudyInstanceUIDs=1.2.3', expires_at: new Date(Date.now() + 1800000).toISOString() };
     if (path.endsWith('/catalog-items') && route.request().method() === 'GET') body = [
       { id: 'c1', code: 'DEMO-E00', name: 'ANTEBRAZO AP Y LAT', modality: 'DX', amount: '500.00', currency: 'MXN', is_active: true },
@@ -143,7 +144,9 @@ test.beforeEach(async ({ page }) => {
 
 test('las rutas React soportan navegación y recarga directa', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Apollo PACS' })).toBeVisible();
+  // "/" no tiene portada: manda a cada quien a su lista (aquí, la del médico).
+  await expect(page).toHaveURL(/\/medico$/);
+  await expect(page.getByRole('heading', { name: 'Lista de estudios' })).toBeVisible();
   await page.getByRole('link', { name: 'Recepción', exact: true }).first().click();
   await expect(page).toHaveURL(/\/recepcion$/);
   await expect(page.getByRole('heading', { name: 'Recepción', exact: true }).first()).toBeVisible();
@@ -171,8 +174,9 @@ test('el menú respeta las rutas clínicas disponibles para la sesión', async (
   await expect(page.getByText('Paciente, Prueba').first()).toBeVisible();
   await page.getByRole('button', { name: 'Iniciar estudio' }).click();
   await expect(page.getByRole('button', { name: 'Marcar como completado' })).toBeVisible();
-  await page.getByRole('link', { name: 'Médico', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lectura del radiólogo' })).toBeVisible();
+  await page.getByRole('link', { name: 'Worklist', exact: true }).click();
+  await expect(page).toHaveURL(/\/medico$/);
+  await expect(page.getByRole('heading', { name: 'Lista de estudios' })).toBeVisible();
 });
 
 test('el catálogo alimenta un único cotizador con precios del standalone', async ({ page }) => {
@@ -218,10 +222,11 @@ test('Caja oculta saldos hasta obtener acceso temporal', async ({ page }) => {
 
 test('entrega segura muestra proveedores deshabilitados sin afirmar un envío', async ({ page }) => {
   await page.goto('/medico');
-  await page.getByRole('button', { name: 'Enviar por correo / WhatsApp' }).click();
-  await expect(page.getByRole('heading', { name: 'Enviar estudio' })).toBeVisible();
-  await expect(page.getByText('SES/SMTP no configurado')).toBeVisible();
-  await expect(page.getByText('Meta Cloud API no configurada')).toBeVisible();
+  await page.getByRole('button', { name: 'Entregar Tórax AP al paciente' }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: /Patricia/ })).toBeVisible();
+  await page.getByText('Enviar por correo o WhatsApp Business').click();
+  await expect(page.getByText('Correo no configurado')).toBeVisible();
+  await expect(page.getByText('WhatsApp Business no conectado')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar enlace' })).toBeDisabled();
 });
 
@@ -233,7 +238,7 @@ test('el portal canjea y elimina el token de la barra de direcciones', async ({ 
 
 test('Lote C4/C5: el técnico agrega un estudio por indicación verbal del médico y aparece en Worklist', async ({ page }) => {
   await page.goto('/tecnico');
-  await expect(page.getByText('1 estudios programados o activos')).toBeVisible();
+  await expect(page.getByText('1 estudio hoy')).toBeVisible();
 
   await page.getByRole('button', { name: 'Agregar estudio' }).click();
 
@@ -249,7 +254,7 @@ test('Lote C4/C5: el técnico agrega un estudio por indicación verbal del médi
   // El único campo obligatorio es la selección: se agrega sin expandir Detalles opcionales.
   await dialog.getByRole('button', { name: 'Agregar estudio', exact: true }).click();
 
-  await expect(page.getByText('2 estudios programados o activos')).toBeVisible();
+  await expect(page.getByText('2 estudios hoy')).toBeVisible();
   await expect(page.getByText('ACC-DEMO-ADDON')).toBeVisible();
 });
 
@@ -266,28 +271,30 @@ test('Lote C5: el técnico puede registrar el médico solicitante expandiendo De
   await dialog.getByPlaceholder(/Dra\. Gómez/i).fill('Dra. Gómez');
   await dialog.getByRole('button', { name: 'Agregar estudio', exact: true }).click();
 
-  await expect(page.getByText('2 estudios programados o activos')).toBeVisible();
+  await expect(page.getByText('2 estudios hoy')).toBeVisible();
 });
 
-test('Lote C5: en Médico, colapsar ambos paneles expande el visor y el reporte conserva su contenido', async ({ page }) => {
+test('Médico: abrir un estudio usa la ventana del visor y la lista conserva la búsqueda', async ({ page }) => {
+  await page.context().route('**/ohif/viewer**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Visor</title>' }));
   await page.goto('/medico');
-  await expect(page.getByRole('heading', { name: 'Lectura del radiólogo' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Pendientes', exact: true })).toBeVisible();
-  await expect(page.getByText('REPORTE')).toBeVisible();
+  await page.getByLabel('Buscar estudios').fill('torax');
 
-  const reportTextarea = page.locator('.report-panel textarea');
-  await reportTextarea.fill('HALLAZGOS: hallazgo de prueba para persistencia');
+  const card = page.getByTitle('Abrir en el visor');
+  await expect(card).toHaveCount(1);
+  const popup = page.waitForEvent('popup');
+  await card.click();
+  const viewer = await popup;
+  // El visor recibe el id del estudio para el panel de reporte.
+  await expect(viewer).toHaveURL(/\/ohif\/viewer\?.*apolloStudyId=study-1/);
 
-  await page.getByLabel('Colapsar lista de pacientes').click();
-  await expect(page.getByRole('heading', { name: 'Pendientes', exact: true })).not.toBeVisible();
+  await expect(page).toHaveURL(/\/medico$/);
+  await expect(page.getByLabel('Buscar estudios')).toHaveValue('torax');
+  await expect(card).toBeVisible();
 
-  await page.getByLabel('Colapsar reporte').click();
-  await expect(page.getByText('REPORTE')).not.toBeVisible();
-  await expect(page.getByText('Visor DICOM conectado mediante OHIF')).toBeVisible();
-
-  await page.getByLabel('Expandir reporte').click();
-  await expect(page.getByText('REPORTE')).toBeVisible();
-  await expect(page.locator('.report-panel textarea')).toHaveValue('HALLAZGOS: hallazgo de prueba para persistencia');
+  // Un segundo clic reutiliza la misma ventana.
+  await card.click();
+  await expect(page.getByRole('heading', { name: 'Lista de estudios' })).toBeVisible();
+  expect(page.context().pages()).toHaveLength(2);
 });
 
 test('Lote C5: Configuración > Catálogo clínico permite ver Offerings, procedimientos y editar precio', async ({ page }) => {

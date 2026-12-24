@@ -131,7 +131,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
   }
 
   async function copy(text: string, done: string) {
-    try { await navigator.clipboard.writeText(text); setNotice(done); } catch { setError('No se pudo copiar; selecciona el texto y cópialo a mano.'); }
+    try { await navigator.clipboard.writeText(text); setNotice(done); } catch { setError('No se pudo copiar. Selecciona el texto y cópialo a mano.'); }
   }
 
   function printQr() {
@@ -166,7 +166,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
       setHistory([...deliveries, ...history]);
       setNotice(deliveries.every((item) => item.status === 'provider_accepted')
         ? 'Enviado. Todavía no sabemos si el paciente ya lo abrió.'
-        : 'Un envío falló; revisa el historial.');
+        : 'Un envío falló. Revisa el historial.');
       setChannels([]);
     } catch (requestError) {
       setError(errorText(requestError, 'No se pudo enviar el estudio.'));
@@ -222,7 +222,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         {whatsappFallback && <div className="inline-notice info whatsapp-fallback">
           <span>Si WhatsApp no se abrió:</span>
           <a href={whatsappFallback.url} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
-          <button type="button" onClick={() => void copy(whatsappFallback.text, 'Mensaje copiado; pégalo en el chat del paciente.')}>Copiar mensaje</button>
+          <button type="button" onClick={() => void copy(whatsappFallback.text, 'Mensaje copiado. Pégalo en el chat del paciente.')}>Copiar mensaje</button>
         </div>}
 
         {qrLink && <section className="qr-sheet" ref={qrRef} aria-label="QR del estudio">

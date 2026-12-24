@@ -73,7 +73,7 @@ function InstitutionDialog({ institution, referrers, payers, onClose, onSaved }:
       is_active: institution ? data.get('is_active') === 'on' : true,
     };
     if (!value.name) { setError('Escribe el nombre.'); return; }
-    if (!value.referring_physician_ids.length && !value.payer_id) { setError('Elige al menos un médico que refiere o una dependencia; si no, la institución no verá ningún estudio.'); return; }
+    if (!value.referring_physician_ids.length && !value.payer_id) { setError('Elige al menos un médico que refiere o una dependencia. Si no, la institución no verá ningún estudio.'); return; }
     setBusy(true); setError('');
     try {
       if (institution) await institutionsApi.update(institution.id, value); else await institutionsApi.create(value);

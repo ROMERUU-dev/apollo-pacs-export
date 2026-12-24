@@ -174,7 +174,7 @@ export function DoctorPage() {
 
   // Abrir la ventana del visor de forma síncrona (para que el bloqueador la permita) y luego
   // apuntarla al visor con el id del estudio para el panel de reporte.
-  // Al firmar el reporte se cierra solo la ventana del visor; la lista se queda abierta.
+  // Al firmar el reporte se cierra solo la ventana del visor. La lista se queda abierta.
   const signWatch = useRef(0);
   useEffect(() => () => { signWatch.current += 1; }, []);
   function closeViewerWhenSigned(studyId: string) {
@@ -187,7 +187,7 @@ export function DoctorPage() {
         if (watch !== signWatch.current) return;
         if (before === undefined) before = mark;
         else if (mark && mark !== before) {
-          if (closeViewerWindow()) setNotice('Reporte firmado. Se cerró el visor; la lista sigue abierta.');
+          if (closeViewerWindow()) setNotice('Reporte firmado. Se cerró el visor. La lista sigue abierta.');
           void refresh();
           return;
         }
@@ -199,7 +199,7 @@ export function DoctorPage() {
 
   function openViewer(study: StudySummary) {
     const win = openViewerWindow(placement);
-    if (!win) { setError('No se pudo abrir el visor; permite las ventanas emergentes para este sitio.'); return; }
+    if (!win) { setError('No se pudo abrir el visor. Permite las ventanas emergentes para este sitio.'); return; }
     launchStudyViewer(study.id)
       .then((value) => {
         const url = safeViewerUrl(value.viewerUrl);

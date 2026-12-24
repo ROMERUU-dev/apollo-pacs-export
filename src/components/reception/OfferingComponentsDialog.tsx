@@ -119,7 +119,7 @@ export function OfferingComponentsDialog({ item, onClose, onSaved }: {
             {availableDefinitions.map((definition) => <option value={definition.id} key={definition.id}>{definition.name} · {definition.modality}</option>)}
           </select>
         </label>
-        {!availableDefinitions.length && <p className="form-note">No hay más procedimientos; crea uno nuevo.</p>}
+        {!availableDefinitions.length && <p className="form-note">No hay más procedimientos. Crea uno nuevo.</p>}
         <button className="primary-action" disabled={busy || !availableDefinitions.length}>Agregar</button>
       </form>}
 

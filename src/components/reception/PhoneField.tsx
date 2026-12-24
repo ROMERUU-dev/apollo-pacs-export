@@ -99,7 +99,7 @@ export function phoneProblem(countryCode: FormDataEntryValue | null | undefined,
   if (code === OTHER_COUNTRY) {
     const digits = raw.replace(/\D/g, '').replace(/^00/, '');
     if (!raw.startsWith('+') && !raw.startsWith('00')) return 'Con "Otro país" escribe el número completo empezando con + y su clave.';
-    return digits.length >= 8 && digits.length <= 15 ? undefined : `El teléfono tiene ${digits.length} dígitos; con su clave debe tener de 8 a 15.`;
+    return digits.length >= 8 && digits.length <= 15 ? undefined : `El teléfono tiene ${digits.length} dígitos. Con su clave debe tener de 8 a 15.`;
   }
   const country = countryByCode.get(code) ?? countryByCode.get('MX')!;
   const digits = nationalDigits(country, raw);

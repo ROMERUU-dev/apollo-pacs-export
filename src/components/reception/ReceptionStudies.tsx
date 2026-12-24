@@ -28,7 +28,7 @@ function friendly(error: unknown, action: string): string {
     if (error.status >= 500) return `El servidor tuvo un problema al ${action}. Intenta de nuevo en un momento.`;
     return error.message || `No se pudo ${action}.`;
   }
-  return `Sin conexión con el servidor; no se pudo ${action}.`;
+  return `Sin conexión con el servidor, no se pudo ${action}.`;
 }
 
 function when(value?: string): string {
@@ -113,7 +113,7 @@ export function ReceptionStudies() {
     setBusy(`report:${study.id}`);
     try {
       await printApiPdf(reportPdfUrl(study.studyInstanceUid), 'Este estudio aún no tiene reporte firmado.');
-      setNotice({ kind: 'ok', text: `Reporte de ${study.patientName} listo; elige la impresora.` });
+      setNotice({ kind: 'ok', text: `Reporte de ${study.patientName} listo. Elige la impresora.` });
     } catch (e) {
       setNotice({ kind: 'error', text: friendly(e, 'abrir el reporte') });
     } finally {

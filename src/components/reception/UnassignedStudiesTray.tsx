@@ -15,7 +15,7 @@ function friendlyError(error: unknown, action: string): string {
     if (error.status >= 500) return `El servidor tuvo un problema al ${action}. Intenta de nuevo en un momento.`;
     return `No se pudo ${action}. Revisa los datos e intenta de nuevo.`;
   }
-  return `Sin conexión con el servidor; no se pudo ${action}. Revisa la red e intenta de nuevo.`;
+  return `Sin conexión con el servidor, no se pudo ${action}. Revisa la red e intenta de nuevo.`;
 }
 const isConflict = (error: unknown) => error instanceof ApiError && (error.status === 409 || error.status === 404);
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -225,7 +225,7 @@ export function UnassignedStudiesTray({ onCountChange, onChanged }: { onCountCha
                 <label>¿No es ninguno? Busca al paciente<input className="dialog-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre y apellido, expediente o teléfono" /></label>
                 {search.trim().length >= 2 && (searchError ? <div className="inline-notice error">{searchError}</div> :
                   results === undefined ? <div className="dialog-state">Buscando…</div> :
-                    !results.length ? <div className="dialog-state">Nadie con ese nombre, expediente o teléfono. Revisa cómo se escribe; si de verdad es paciente nuevo, dalo de alta en Órdenes y regresa aquí.</div> :
+                    !results.length ? <div className="dialog-state">Nadie con ese nombre, expediente o teléfono. Revisa cómo se escribe. Si de verdad es paciente nuevo, dalo de alta en Órdenes y regresa aquí.</div> :
                       <div className="suggestion-list">{results.map((item) => renderCard(item, true))}</div>)}
               </div>
             </div>}

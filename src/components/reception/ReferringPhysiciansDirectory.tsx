@@ -89,7 +89,7 @@ function PhysicianDialog({ physician, others, onClose, onSaved }: {
     const problem = physicianProblem({ full_name: value.full_name, phone: value.phone ?? '', email: value.email ?? '' });
     if (problem) { setError(problem); return; }
     const twin = others.find((item) => foldName(item.full_name) === foldName(value.full_name));
-    if (twin) { setError(`${twin.full_name} ya está en la lista${twin.is_active ? '' : ' (dado de baja; puedes reactivarlo)'}.`); return; }
+    if (twin) { setError(`${twin.full_name} ya está en la lista${twin.is_active ? '' : ' (dado de baja, puedes reactivarlo)'}.`); return; }
     void run(
       () => physician ? operationsApi.updateReferringPhysician(physician.id, value) : operationsApi.createReferringPhysician(value),
       physician ? 'Datos del médico actualizados.' : 'Médico agregado.',
