@@ -103,7 +103,6 @@ test.beforeEach(async ({ page }) => {
       };
       body = orderOneResolution;
     }
-    if (path.endsWith('/cash/access')) body = route.request().method() === 'POST' ? { unlocked: true, mode: 'development_bypass', expires_at: new Date(Date.now() + 900000).toISOString() } : { unlocked: false, mode: 'locked' };
     if (path.endsWith('/operational-worklist')) {
       body = [{
         order_id: 'order-1', encounter_id: 'encounter-1', imaging_service_request_id: 'isr-1',
@@ -211,13 +210,11 @@ test('Órdenes permite reprogramar y retirar una cita de Worklist con motivo', a
   await expect(page.getByText(/Orden cancelada/)).toBeVisible();
 });
 
-test('Caja oculta saldos hasta obtener acceso temporal', async ({ page }) => {
+test('Caja abre directo, sin pedir otra contraseña', async ({ page }) => {
   await page.goto('/recepcion');
   await page.getByRole('button', { name: 'Caja', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Caja' })).toBeVisible();
-  await page.getByRole('button', { name: 'Entrar a Caja' }).click();
-  await expect(page.getByText(/Modo de prueba/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Apertura / Cierre' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Entrar a Caja|Bloquear/ })).toHaveCount(0);
 });
 
 test('entrega segura muestra proveedores deshabilitados sin afirmar un envío', async ({ page }) => {

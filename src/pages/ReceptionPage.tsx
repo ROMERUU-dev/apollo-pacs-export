@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Search, Settings } from 'lucide-react';
-import { isFreshAuthenticationError, potentialDuplicateCandidates } from '../api/client';
+import { potentialDuplicateCandidates } from '../api/client';
 import { getStudies, type StudySummary } from '../api/studies';
-import { operationsApi, type CashAccess, type CashMovement, type CashSession, type CatalogItem, type ExchangeRate, type Order, type OfferingComponent, type Patient, type Payment, type Quote } from '../api/operations';
+import { operationsApi, type CashMovement, type CashSession, type CatalogItem, type ExchangeRate, type Order, type OfferingComponent, type Patient, type Payment, type Quote } from '../api/operations';
 import { CashModule, type ChargeRequest, type ChargeResult, OfferingComponentsDialog, OrderManagementDialog, QuotePatientDialog, ReceptionStudies, ReferringPhysicianField, ReferringPhysiciansDirectory, UnassignedStudiesTray } from '../components/reception';
 import { unassignedStudiesApi } from '../api/unassignedStudies';
 import { PhoneField, composePhone, phoneProblem } from '../components/reception/PhoneField';
@@ -37,7 +37,7 @@ export function ReceptionPage() {
   const [search, setSearch] = useState(''); const [modality, setModality] = useState(''); const [patientId, setPatientId] = useState('');
   const [showAlta, setShowAlta] = useState(false); const [notice, setNotice] = useAutoDismissNotice();
   const shellRef = useRef<HTMLElement>(null);
-  const [showQuotePatient, setShowQuotePatient] = useState(false); const [cashAccess, setCashAccess] = useState<CashAccess>();
+  const [showQuotePatient, setShowQuotePatient] = useState(false); const [cashLoaded, setCashLoaded] = useState(false); const [cashFailed, setCashFailed] = useState(false);
   const [scheduleOrder, setScheduleOrder] = useState(true);
   const [appointmentMode, setAppointmentMode] = useState<'next_today' | 'scheduled'>('next_today');
   const [appointmentAt, setAppointmentAt] = useState(''); const [slotMinutes, setSlotMinutes] = useState(15);
@@ -52,7 +52,7 @@ export function ReceptionPage() {
   const [managedCatalogItem, setManagedCatalogItem] = useState<CatalogItem>();
   const [catalogComponents, setCatalogComponents] = useState<Record<string, OfferingComponent[]>>({});
   const [pendingScheduledQuote, setPendingScheduledQuote] = useState<{ id: string; patientId: string }>();
-  const [error, setError] = useState<string>(); const [busy, setBusy] = useState(false); const [needsReauth, setNeedsReauth] = useState(false);
+  const [error, setError] = useState<string>(); const [busy, setBusy] = useState(false);
   const [shareLink, setShareLink] = useState<string>(); const [createdShare, setCreatedShare] = useState<{ studyId: string; shareId: string }>();
   const operational = useOperationalWorklist();
   const [unassignedCount, setUnassignedCount] = useState(0);
@@ -91,10 +91,11 @@ export function ReceptionPage() {
   // Only feeds the modality chips; if it fails, the cards still show the study's own modality.
   const loadCatalogComponents = useCallback(() => operationsApi.catalogComponents().then(setCatalogComponents).catch(() => undefined), []);
   useEffect(() => { void loadCatalogComponents(); }, [loadCatalogComponents]);
-  const loadCash = useCallback(async () => { const values = await Promise.all([operationsApi.cashSessions(), operationsApi.cashMovements(), operationsApi.payments()]); setCash(values[0]); setMovements(values[1]); setPayments(values[2]); }, []);
-  useEffect(() => { if (tab !== 'cash') return; operationsApi.cashAccess().then((access) => { setCashAccess(access); if (access.unlocked) void loadCash(); }).catch((e) => setError(msg(e))); }, [tab, loadCash]);
+  const loadCash = useCallback(async () => { const values = await Promise.all([operationsApi.cashSessions(), operationsApi.cashMovements(), operationsApi.payments()]); setCash(values[0]); setMovements(values[1]); setPayments(values[2]); setCashLoaded(true); }, []);
+  const enterCash = useCallback(() => { setCashFailed(false); loadCash().catch((e) => { setCashFailed(true); setError(msg(e)); }); }, [loadCash]);
+  useEffect(() => { if (tab === 'cash') enterCash(); }, [tab, enterCash]);
   async function mutate(work: () => Promise<unknown>, success: string): Promise<void> { await tryMutate(work, success); }
-  async function tryMutate(work: () => Promise<unknown>, success: string): Promise<boolean> { setBusy(true); setError(undefined); try { await work(); setNotice(success); await Promise.all([load(), operational.refresh(), cashAccess?.unlocked ? loadCash() : Promise.resolve()]); return true; } catch (e) { setError(msg(e)); return false; } finally { setBusy(false); } }
+  async function tryMutate(work: () => Promise<unknown>, success: string): Promise<boolean> { setBusy(true); setError(undefined); try { await work(); setNotice(success); await Promise.all([load(), operational.refresh(), cashLoaded ? loadCash() : Promise.resolve()]); return true; } catch (e) { setError(msg(e)); return false; } finally { setBusy(false); } }
   /** Sets the agreed prices (if any) and then collects. Returns as soon as it is paid, so the ticket does not wait for the lists to refresh. */
   async function chargeQuote({ quote, prices, payment }: ChargeRequest): Promise<ChargeResult | undefined> {
     if (!open) return undefined;
@@ -199,7 +200,7 @@ export function ReceptionPage() {
     <section className="module-shell reception-shell" ref={shellRef}>
       <div className="module-toolbar"><nav className="segmented-tabs">{(['catalog', 'worklist', 'orders', 'studies', 'physicians', 'unassigned', 'cash'] as Tab[]).map((key) => <button className={tab === key ? 'active' : ''} onClick={() => setTab(key)} key={key}>{tabLabels[key]}{key === 'unassigned' && unassignedCount > 0 && <span className="tab-badge" aria-label={`${unassignedCount} por unir`}>{unassignedCount}</span>}</button>)}</nav><span className="toolbar-spacer" />
         {tab === 'catalog' && <button className="secondary-action" onClick={() => setShowAlta(!showAlta)}>Dar de alta estudio</button>}
-        {tab === 'cash' && cashAccess?.unlocked && open && <span className="cash-pill"><i /> Caja abierta</span>}
+        {tab === 'cash' && open && <span className="cash-pill"><i /> Caja abierta</span>}
         <button className="icon-action" aria-label="Configuración" onClick={() => setTab('settings')}><Settings size={17} aria-hidden="true" /></button>
       </div>
       {(error || notice) && <div className={error ? 'inline-notice error' : 'inline-notice success'}>{error ?? notice}</div>}
@@ -233,7 +234,8 @@ export function ReceptionPage() {
       {tab === 'physicians' && <ReferringPhysiciansDirectory />}
       {tab === 'unassigned' && <UnassignedStudiesTray onCountChange={setUnassignedCount} onChanged={() => Promise.all([load(), operational.refresh()]).then(() => undefined)} />}
 
-      {tab === 'cash' && <CashModule needsReauth={needsReauth} access={cashAccess} open={open} quotes={quotes} patients={patients} movements={open ? movements.filter((item) => item.cash_session_id === open.id) : []} payments={open ? payments.filter((item) => item.cash_session_id === open.id) : []} quotePayments={payments} activeRate={activeRate} busy={busy} onUnlock={async () => { setBusy(true); setNeedsReauth(false); try { const access = await operationsApi.unlockCash(); setCashAccess(access); await loadCash(); } catch (e) { if (isFreshAuthenticationError(e)) { setNeedsReauth(true); } else { setError(msg(e)); } } finally { setBusy(false); } }} onLock={async () => { await operationsApi.lockCash(); setCashAccess({ unlocked: false, mode: 'locked' }); setCash([]); setMovements([]); setPayments([]); }} onOpen={(mxn, usd) => mutate(() => operationsApi.openCash(mxn, usd), 'Caja abierta.')} onCharge={chargeQuote} onMovement={(kind, currency, amount) => mutate(() => operationsApi.createCashMovement(open!.id, kind, currency, amount), 'Movimiento registrado.')} onRefund={open ? async (quoteId) => { await mutate(() => operationsApi.refundQuote(open.id, quoteId), 'Devolución registrada en caja.'); if (desktop.status.environment === 'macos') await openDrawerManually(open.id); } : undefined} onOpenDrawer={desktop.status.environment === 'macos' && open ? () => openDrawerManually(open.id) : undefined} onPrepareDrawer={desktop.status.environment === 'macos' ? (reason) => prepareDrawer(reason, reason === 'cash_closing' && open ? open.id : crypto.randomUUID()) : undefined} onClose={(mxn, usd) => mutate(() => operationsApi.closeCash(open!.id, mxn, usd), 'Caja cerrada y corte generado.')} />}
+      {tab === 'cash' && !cashLoaded && <div className="empty-detail cash-empty">{cashFailed ? <><h2>No se pudo abrir Caja</h2><button type="button" className="secondary-action" onClick={enterCash}>Reintentar</button></> : <p>Cargando…</p>}</div>}
+      {tab === 'cash' && cashLoaded && <CashModule open={open} quotes={quotes} patients={patients} movements={open ? movements.filter((item) => item.cash_session_id === open.id) : []} payments={open ? payments.filter((item) => item.cash_session_id === open.id) : []} quotePayments={payments} activeRate={activeRate} busy={busy} onOpen={(mxn, usd) => mutate(() => operationsApi.openCash(mxn, usd), 'Caja abierta.')} onCharge={chargeQuote} onMovement={(kind, currency, amount) => mutate(() => operationsApi.createCashMovement(open!.id, kind, currency, amount), 'Movimiento registrado.')} onRefund={open ? async (quoteId) => { await mutate(() => operationsApi.refundQuote(open.id, quoteId), 'Devolución registrada en caja.'); if (desktop.status.environment === 'macos') await openDrawerManually(open.id); } : undefined} onOpenDrawer={desktop.status.environment === 'macos' && open ? () => openDrawerManually(open.id) : undefined} onPrepareDrawer={desktop.status.environment === 'macos' ? (reason) => prepareDrawer(reason, reason === 'cash_closing' && open ? open.id : crypto.randomUUID()) : undefined} onClose={(mxn, usd) => mutate(() => operationsApi.closeCash(open!.id, mxn, usd), 'Caja cerrada y corte generado.')} />}
 
       {tab === 'settings' && <section className="settings-screen"><div className="table-tools"><div><h2>Configuración de recepción</h2><p>Tipo de cambio, enlaces e impresora</p></div></div><div className="settings-grid"><article><div className="panel-kicker">Tipo de cambio</div><div className="rate-display">1 USD = <b>{activeRate?.mxn_per_usd ?? 'Sin capturar'}</b> MXN</div><form className="drawer-form" onSubmit={submitRate}><input name="rate" required type="number" min=".000001" step=".000001" placeholder="Nuevo tipo de cambio" /><button>Guardar</button></form><small>{rates.length} tipos de cambio anteriores</small></article><article><div className="panel-kicker">Portal del paciente</div><form className="drawer-form" onSubmit={createShare}><select name="study" required defaultValue=""><option value="" disabled>Selecciona estudio</option>{studies.map((s) => <option value={s.id} key={s.id}>{s.patientName} · {s.description}</option>)}</select><button>Crear enlace 72 h</button></form>{shareLink && <><output className="share-link">{shareLink}</output><button className="text-danger" onClick={revokeShare}>Revocar enlace</button></>}</article><DeviceStatusPanel /><DeviceSettingsPanel /></div></section>}
     </section>{showQuotePatient && <QuotePatientDialog onClose={() => setShowQuotePatient(false)} onSelect={issueQuote} referringPhysicianId={referringPhysicianId} onReferringPhysicianChange={setReferringPhysicianId} referringPhysicianText={referringPhysicianText} />}{managedOrder && <OrderManagementDialog order={managedOrder} patient={patients.find((item) => item.id === managedOrder.patient_id)} onClose={() => setManagedOrder(undefined)} onSaved={async (message) => { setNotice(message); await Promise.all([load(), operational.refresh()]); }} />}{managedCatalogItem && <OfferingComponentsDialog item={managedCatalogItem} onClose={() => setManagedCatalogItem(undefined)} onSaved={async (message) => { setNotice(message); await loadCatalogComponents(); }} />}

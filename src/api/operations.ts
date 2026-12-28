@@ -124,7 +124,6 @@ export interface CashSession { id: string; status: string; opened_by: string; op
 export interface PaymentComponent { method: 'cash' | 'card'; currency: Currency; amount: string; amount_mxn: string; mxn_per_usd?: string }
 export interface Payment { id: string; cash_session_id: string; quote_id: string; total_received_mxn: string; applied_mxn: string; change_mxn: string; created_at: string; components: PaymentComponent[] }
 export interface CashMovement { id: string; cash_session_id: string; payment_id?: string; kind: string; currency: Currency; amount: string; amount_mxn: string; created_at: string }
-export interface CashAccess { unlocked: boolean; expires_at?: string; mode: 'oidc_reauthentication' | 'development_bypass' | 'locked' }
 export interface TicketSettings { id: string; commercial_name: string; legal_name?: string; tax_id?: string; address?: string; phone?: string; header_text?: string; footer_text?: string; final_message?: string; show_logo: boolean; show_folio: boolean; show_patient: boolean; show_studies: boolean; show_line_prices: boolean; show_subtotal: boolean; show_total: boolean; show_currency: boolean; show_exchange_rate: boolean; show_payment_method: boolean; paper_width: '58mm' | '80mm' | 'letter'; updated_by?: string; updated_at: string }
 export interface ReportVersion { id: string; version: number; status: string; content: string; content_html?: string; amendment_reason?: string; author: string; finalized_at?: string }
 export interface Report { study_id: string; versions: ReportVersion[]; latest?: ReportVersion; final?: ReportVersion }
@@ -252,9 +251,6 @@ export const operationsApi = {
   }),
   scheduleQuote: (quoteId: string, value: { mode: 'scheduled' | 'next_today'; scheduled_at?: string | null; slot_minutes: number; station_name?: string | null; station_ae_title?: string | null; referring_physician_id?: string | null }) =>
     required<Order[]>(`/quotes/${quoteId}/schedule`, { method: 'POST', json: value }),
-  cashAccess: () => required<CashAccess>('/cash/access'),
-  unlockCash: () => required<CashAccess>('/cash/access', { method: 'POST' }),
-  lockCash: () => apiRequest('/cash/access', { method: 'DELETE' }),
   cashSessions: () => required<CashSession[]>('/cash/sessions'),
   cashMovements: (cashSessionId?: string) => required<CashMovement[]>(`/cash/movements${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
   payments: (cashSessionId?: string) => required<Payment[]>(`/cash/payments${cashSessionId ? `?cash_session_id=${encodeURIComponent(cashSessionId)}` : ''}`),
