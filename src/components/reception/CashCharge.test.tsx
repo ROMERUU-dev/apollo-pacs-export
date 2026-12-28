@@ -13,7 +13,7 @@ const line = (id: string, name: string, total: string, net: string | null = tota
 const quote: Quote = { id: '3f2a9c10-0000-4000-8000-000000000001', patient_id: 'p1', status: 'scheduled', total_mxn: '1650.00', payable_mxn: '1650.00', cancelled_line_ids: [], created_at: '', lines: [line('dx', 'Tórax PA', '450.00'), line('us', 'US Abdomen', '1200.00')] };
 const payment: Payment = { id: '3f2a9c10-0000-4000-8000-000000000002', cash_session_id: 'cash-1', quote_id: quote.id, total_received_mxn: '1500.00', applied_mxn: '1200.00', change_mxn: '300.00', created_at: '2026-12-24T17:00:00Z', components: [{ method: 'cash', currency: 'MXN', amount: '1500.00', amount_mxn: '1500.00' }] };
 const settings = { commercial_name: 'Radiodiagnóstico', show_logo: false, show_folio: true, show_patient: true, show_studies: true, show_line_prices: true, show_subtotal: true, show_total: true, show_currency: true, show_exchange_rate: true, show_payment_method: true, paper_width: '80mm' } as TicketSettings;
-const base = { access: { unlocked: true, mode: 'oidc_reauthentication' as const }, open, quotes: [quote], patients: [patient], movements: [], payments: [], busy: false, onUnlock: noop, onLock: noop, onOpen: noop, onMovement: noop, onClose: noop };
+const base = { open, quotes: [quote], patients: [patient], movements: [], payments: [], busy: false, onOpen: noop, onMovement: noop, onClose: noop };
 const select = () => fireEvent.click(screen.getByText('Prueba, Ana'));
 const total = () => screen.getByTestId('pay-total').textContent;
 

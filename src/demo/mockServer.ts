@@ -68,7 +68,6 @@ const QUOTES = [
   { id: 'q-2', patient_id: 'pat-2', status: 'pending', total_mxn: '1200.00', created_at: iso(9, 40), lines: [] },
 ];
 
-const CASH_ACCESS = { unlocked: true, mode: 'development_bypass' };
 const CASH_SESSIONS = [{ id: 'cash-1', status: 'open', opened_by: 'dra.demo', opened_at: iso(8, 0), opening_mxn: '2000.00', opening_usd: '100.00', physical_mxn: '2000.00', physical_usd: '100.00' }];
 const CASH_MOVEMENTS = [{ id: 'mv-1', cash_session_id: 'cash-1', kind: 'in', currency: 'MXN', amount: '850.00', amount_mxn: '850.00', created_at: iso(9, 15) }];
 const PAYMENTS = [{ id: 'pay-1', cash_session_id: 'cash-1', quote_id: 'q-1', total_received_mxn: '1000.00', applied_mxn: '850.00', change_mxn: '150.00', created_at: iso(9, 15), components: [] }];
@@ -139,7 +138,6 @@ function route(path: string, method: string, body: unknown): { data: unknown; he
   if (path === '/referring-physicians') return { data: method === 'POST' ? { id: 'demo-ref-new', full_name: 'Médico nuevo', kind: 'physician', is_active: true } : [{ id: 'demo-ref-1', full_name: 'Dr. Héctor Efrén Báez', kind: 'physician', phone: '6383835012', is_active: true }, { id: 'demo-ref-2', full_name: 'Dra. Ana Lucía Santana', kind: 'physician', email: 'ana@example.com', is_active: true }] };
   if (/^\/referring-physicians\/[^/]+$/.test(path)) return { data: { id: path.split('/')[2], full_name: 'Dr. Héctor Efrén Báez', kind: 'physician', phone: '6383835012', is_active: true } };
   if (path === '/quotes') return { data: method === 'POST' ? QUOTES[0] : QUOTES };
-  if (path === '/cash/access') return { data: CASH_ACCESS };
   if (path === '/cash/sessions') return { data: method === 'POST' ? CASH_SESSIONS[0] : CASH_SESSIONS };
   if (path === '/cash/movements') return { data: method === 'POST' ? CASH_MOVEMENTS[0] : CASH_MOVEMENTS };
   if (path === '/cash/payments') return { data: method === 'POST' ? PAYMENTS[0] : PAYMENTS };

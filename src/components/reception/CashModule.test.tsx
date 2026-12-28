@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CashModule, isChargeableQuote } from './CashModule';
 
 const noop = async () => {};
-const base = { access: { unlocked: true, mode: 'oidc_reauthentication' as const }, quotes: [], patients: [], movements: [], payments: [], busy: false, onUnlock: noop, onLock: noop, onCharge: async () => undefined, onMovement: noop, onClose: noop };
+const base = { quotes: [], patients: [], movements: [], payments: [], busy: false, onCharge: async () => undefined, onMovement: noop, onClose: noop };
 
 describe('CashModule apertura', () => {
   it('opens the drawer before asking for the opening fund in the Mac app', async () => {

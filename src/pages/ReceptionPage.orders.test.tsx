@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   patients: vi.fn(), orders: vi.fn(), catalog: vi.fn(), rates: vi.fn(), quotes: vi.fn(), catalogComponents: vi.fn(),
-  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), cashAccess: vi.fn(), patientsByIds: vi.fn(),
+  createQuote: vi.fn(), scheduleQuote: vi.fn(), createOrder: vi.fn(), patientsByIds: vi.fn(),
   referringPhysicians: vi.fn(), createReferringPhysician: vi.fn(), createPatient: vi.fn(),
 }));
 vi.mock('../api/operations', () => ({ operationsApi: api }));

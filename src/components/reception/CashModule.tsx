@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
-import { operationsApi, type CashAccess, type CashMovement, type CashSession, type Currency, type ExchangeRate, type Patient, type Payment, type Quote, type TicketSettings } from '../../api/operations';
+import { operationsApi, type CashMovement, type CashSession, type Currency, type ExchangeRate, type Patient, type Payment, type Quote, type TicketSettings } from '../../api/operations';
 import { cashMovementLabel, cashSummary, moneyOrZero } from '../../domain/reception';
 import { TicketPreview } from './TicketPreview';
 import { PaymentPanel, type ChargeRequest } from './PaymentPanel';
 import { ChargeDone, type TicketState } from './ChargeDone';
 import { chargeReceipt, quoteFolio } from './chargeReceipt';
 import { useTicketPrinter } from './useTicketPrinter';
-import { FRESH_AUTHENTICATION_MESSAGE } from '../../api/client';
-import { apolloReauthenticateURL } from '../../auth';
 
 const money = (value: string | number, currency = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(Number(value));
 type CashTab = 'operation' | 'movements' | 'open-close' | 'settings';
@@ -22,11 +19,11 @@ const lineNames = (quote: Quote) => quote.lines.map((line) => isCancelledLine(qu
 /** The quote as it was left after charging, and the payment when there was one. */
 export interface ChargeResult { quote: Quote; payment?: Payment }
 
-export function CashModule({ needsReauth = false, access, open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onUnlock, onLock, onOpen, onCharge, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer }: {
-  needsReauth?: boolean; access?: CashAccess; open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[];
+export function CashModule({ open, quotes, patients, movements, payments, quotePayments, activeRate, busy, onOpen, onCharge, onMovement, onRefund, onClose, onOpenDrawer, onPrepareDrawer }: {
+  open?: CashSession; quotes: Quote[]; patients: Patient[]; movements: CashMovement[]; payments: Payment[];
   /** Every payment of every session: a quote partly paid in an earlier session keeps only its real balance. */
   quotePayments?: Payment[]; activeRate?: ExchangeRate; busy: boolean;
-  onUnlock: () => Promise<void>; onLock: () => Promise<void>; onOpen: (mxn: string, usd: string) => Promise<void>;
+  onOpen: (mxn: string, usd: string) => Promise<void>;
   /** Resolves to undefined when it could not be charged (the page already shows why). */
   onCharge: (request: ChargeRequest) => Promise<ChargeResult | undefined>;
   onMovement: (kind: 'deposit' | 'withdrawal', currency: Currency, amount: string) => Promise<void>;
@@ -52,11 +49,9 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
   const selected = pending.find((quote) => quote.id === selectedId); const patient = patients.find((item) => item.id === selected?.patient_id);
   const summary = useMemo(() => cashSummary(movements, payments), [movements, payments]);
 
-  if (!access?.unlocked) return <section className="cash-lock"><div className="cash-icon"><Lock size={26} aria-hidden="true" /></div><h2>Caja</h2><p>Apertura, cobros, movimientos y corte.</p>{needsReauth ? <><div className="inline-notice warning" role="alert">{FRESH_AUTHENTICATION_MESSAGE}</div><a className="primary-action" href={apolloReauthenticateURL('/recepcion')}>Escribir contraseña</a></> : <button className="primary-action" disabled={busy} onClick={() => void onUnlock()}>Entrar a Caja</button>}</section>;
+  const nav = <nav className="cash-subtabs">{([['operation', 'Operación'], ['movements', 'Movimientos'], ['open-close', 'Apertura / Cierre'], ['settings', 'Configuración']] as const).map(([key, label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav>;
 
-  const nav = <nav className="cash-subtabs">{([['operation', 'Operación'], ['movements', 'Movimientos'], ['open-close', 'Apertura / Cierre'], ['settings', 'Configuración']] as const).map(([key, label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}<button className="cash-lock-action" onClick={() => void onLock()}>Bloquear</button></nav>;
-
-  if (!open) return <section className="cash-module">{nav}{access.mode === 'development_bypass' && <div className="inline-notice warning">Modo de prueba: Caja se abrió sin pedir contraseña.</div>}{tab === 'open-close' ? <section className="cash-closed"><h2>Caja cerrada</h2><p>Cuenta el fondo en pesos y en dólares.</p>{countReady('cash_opening') ? <form onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); setDrawerOpenedFor(undefined); void onOpen(moneyOrZero(data.get('mxn')), moneyOrZero(data.get('usd'))); }}><label>Fondo MXN<input name="mxn" defaultValue="0" type="number" min="0" step=".01" /></label><label>Fondo USD<input name="usd" defaultValue="0" type="number" min="0" step=".01" /></label><button className="primary-action" disabled={busy}>Abrir caja</button></form> : prepare('cash_opening')}</section> : tab === 'settings' ? <TicketSettingsPanel /> : <div className="empty-detail cash-empty"><h2>Caja cerrada</h2><p>Ábrela en Apertura / Cierre.</p></div>}</section>;
+  if (!open) return <section className="cash-module">{nav}{tab === 'open-close' ? <section className="cash-closed"><h2>Caja cerrada</h2><p>Cuenta el fondo en pesos y en dólares.</p>{countReady('cash_opening') ? <form onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); setDrawerOpenedFor(undefined); void onOpen(moneyOrZero(data.get('mxn')), moneyOrZero(data.get('usd'))); }}><label>Fondo MXN<input name="mxn" defaultValue="0" type="number" min="0" step=".01" /></label><label>Fondo USD<input name="usd" defaultValue="0" type="number" min="0" step=".01" /></label><button className="primary-action" disabled={busy}>Abrir caja</button></form> : prepare('cash_opening')}</section> : tab === 'settings' ? <TicketSettingsPanel /> : <div className="empty-detail cash-empty"><h2>Caja cerrada</h2><p>Ábrela en Apertura / Cierre.</p></div>}</section>;
 
   const receiptFor = (result: ChargeResult, settings: TicketSettings, logoReference?: string) => {
     const { quote, payment } = result;
@@ -94,7 +89,7 @@ export function CashModule({ needsReauth = false, access, open, quotes, patients
     if (await onCharge({ quote, prices })) { closeDone(); setSelectedId(quote.id); }
   }
   function closeDone() { ticketRun.current += 1; setDone(undefined); }
-  return <section className="cash-module">{nav}{access.mode === 'development_bypass' && <div className="inline-notice warning">Modo de prueba: Caja se abrió sin pedir contraseña.</div>}
+  return <section className="cash-module">{nav}
     <header className="cash-status-bar"><span className="cash-open"><i /> Caja abierta</span><span>Apertura <b>{new Date(open.opened_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</b></span><span>Fondo <b>{money(open.opening_mxn)}</b> / <b>{money(open.opening_usd, 'USD')}</b></span><span>Efectivo <b className="positive">{money(open.physical_mxn)}</b> / <b className="positive">{money(open.physical_usd, 'USD')}</b></span>{onOpenDrawer && <button type="button" className="secondary-action open-drawer-action" disabled={busy} onClick={() => void onOpenDrawer()}>Abrir cajón</button>}</header>
     {tab === 'operation' && <><div className="cash-summary"><article><small>Ingresos en efectivo</small><b>{money(summary.ingresos)}</b></article><article><small>Egresos y cambio</small><b>{money(summary.egresos)}</b></article><article><small>Pagos con tarjeta</small><b>{money(summary.tarjetas)}</b></article><article><small>Pendientes</small><b>{pending.length}</b></article></div><div className="cash-workspace operation-only">
       <aside className="receivables">{refunds.length > 0 && <><div className="panel-kicker">Devoluciones pendientes</div>{refunds.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <div className="refund-due" key={quote.id}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>Estudio cancelado después de pagar · Folio {quote.id.slice(0, 8).toUpperCase()}</span><button type="button" className="secondary-action" disabled={busy || !onRefund} onClick={() => void onRefund?.(quote.id)}>Registrar devolución de {money(quote.refund_due_mxn ?? 0)}</button></div>; })}<div className="refund-gap" /></>}<div className="panel-kicker">Por cobrar</div>{pending.map((quote) => { const p = patients.find((item) => item.id === quote.patient_id); return <button className={selectedId === quote.id ? 'selected' : ''} key={quote.id} onClick={() => { closeDone(); setSelectedId(quote.id); }}><strong>{p ? `${p.last_name}, ${p.first_name}` : 'Cotización de mostrador'}</strong><span>{lineNames(quote).join(', ')}</span><small>Folio {quote.id.slice(0, 8).toUpperCase()}{paidFor(quote.id) > 0 ? ` · abonado ${money(paidFor(quote.id))}` : ''}</small><b>{money(Math.max(0, quoteChargeMxn(quote) - paidFor(quote.id)))}</b></button>; })}{!pending.length && <div className="empty-compact">No hay saldos pendientes.</div>}</aside>
