@@ -76,7 +76,7 @@ describe('ReferringPhysiciansDirectory', () => {
 });
 
 describe('QuotePatientDialog referring physician', () => {
-  const ana = { id: 'p1', mrn: 'RPP001', first_name: 'Ana', last_name: 'López', birth_date: '1990-01-01', sex: 'female' };
+  const ana = { id: 'p1', mrn: 'RPP001', first_name: 'Ana', last_name: 'López', birth_date: '1990-01-01', sex: 'female', phone: '6381234567' };
   function Host({ onSelect, text = '' }: { onSelect: (physician: string) => void; text?: string }) {
     const [id, setId] = useState('');
     return <QuotePatientDialog onClose={() => undefined} onSelect={async () => onSelect(id)} referringPhysicianId={id} onReferringPhysicianChange={setId} referringPhysicianText={text} />;

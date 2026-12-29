@@ -377,3 +377,4 @@ small.brand-sub { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: #8a
 .whatsapp-confirm { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border: 1px solid rgba(37, 211, 102, .35); border-radius: 6px; background: rgba(37, 211, 102, .06); }
 .whatsapp-confirm small, .whatsapp-confirm-save { color: #8f97a5; font-size: 12px; }
 .whatsapp-confirm-save { display: flex; align-items: center; gap: 6px; }
+.missing-phone { display: grid; gap: 10px; }.missing-phone p { margin: 0; color: #b0b8c6; font-size: 12px; }.missing-phone .inline-notice { margin: 0; }.drawer-form .missing-phone { grid-column: 1 / -1; padding: 12px; border: 1px solid #5a4a24; border-radius: 6px; }
