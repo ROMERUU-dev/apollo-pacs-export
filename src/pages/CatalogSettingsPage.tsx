@@ -11,7 +11,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'composition', label: 'Paquetes' },
   { id: 'prices', label: 'Precios' },
   { id: 'payers', label: 'Subrogados' },
-  { id: 'institutions', label: 'Instituciones' },
+  { id: 'institutions', label: 'Empresas e instituciones' },
 ];
 
 const ELIGIBILITY_LABELS: Record<string, string> = { eligible: 'Elegible', ineligible: 'No elegible' };
