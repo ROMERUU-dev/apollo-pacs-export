@@ -20,6 +20,15 @@ export interface InstitutionStudy {
   report_signed: boolean; report_signed_at?: string | null; sent_to: InstitutionAssignment[]; note?: string | null;
 }
 export interface InstitutionStudyPage { items: InstitutionStudy[]; total: number; page: number; page_size: number }
+/** What one patient had done on one day: the unit that is listed and downloaded. */
+export interface InstitutionVisit {
+  id: string; study_date?: string | null; patient_name: string; patient_mrn?: string | null; patient_birth_date?: string | null;
+  images_available: boolean; reports_pending: number; studies: InstitutionStudy[];
+}
+export interface InstitutionVisitPage {
+  items: InstitutionVisit[]; total: number; page: number; page_size: number; downloads_enabled: boolean; download_limit: number;
+}
+export type DownloadFormat = 'jpg' | 'dicom';
 export interface AssignmentResult { user_id: string; full_name: string; email_sent: boolean; whatsapp_url?: string | null }
 export interface StudyFilters { q?: string; modality?: string; date_from?: string; date_to?: string; report?: 'all' | 'signed' | 'pending'; page?: number }
 export interface InvitePayload { full_name: string; email: string; phone?: string; professional_license?: string; specialty?: string }
@@ -74,6 +83,13 @@ export const institutionPortal = {
   logout: () => call<void>('/logout', { method: 'POST' }),
   changePassword: (current_password: string, new_password: string) => call<void>('/password', { method: 'POST', json: { current_password, new_password } }),
   studies: (filters: StudyFilters) => call<InstitutionStudyPage>(`/studies${query(filters)}`),
+  visits: (filters: StudyFilters) => call<InstitutionVisitPage>(`/visits${query(filters)}`),
+  /** Plain links: the browser saves the .zip while the server is still writing it. */
+  visitDownloadUrl: (visitId: string, format: DownloadFormat) => `${apiConfig.baseUrl}${BASE}/visits/${encodeURIComponent(visitId)}/download?format=${format}`,
+  allDownloadUrl: (filters: StudyFilters, format: DownloadFormat) => {
+    const params = query({ ...filters, page: undefined });
+    return `${apiConfig.baseUrl}${BASE}/visits/download${params ? `${params}&` : '?'}format=${format}`;
+  },
   viewer: (studyId: string) => call<{ viewer_url: string; expires_at: string }>(`/studies/${encodeURIComponent(studyId)}/viewer`, { method: 'POST' }),
   reportUrl: (studyId: string) => `${apiConfig.baseUrl}${BASE}/studies/${encodeURIComponent(studyId)}/report.pdf`,
   physicians: () => call<InstitutionUser[]>('/physicians'),
