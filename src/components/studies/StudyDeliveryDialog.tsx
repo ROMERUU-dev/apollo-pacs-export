@@ -85,7 +85,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         await operationsApi.updatePatientPhone(options.patient_id, composed);
         setOptions(await operationsApi.deliveryOptions(studyId));
       }
-      const share = await operationsApi.createShare(studyId, 'reception_whatsapp');
+      const share = await operationsApi.createShare(studyId, 'reception_whatsapp', number);
       setLinksVersion((current) => current + 1);
       const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(number), options.patient_given_name);
       const url = receptionWhatsAppUrl(number, text);
@@ -111,7 +111,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     const opened = window.open('', '_blank');
     setBusy(true); setError(''); setNotice(''); setWhatsappFallback(undefined);
     try {
-      const share = await operationsApi.createShare(studyId, 'physician_whatsapp');
+      const share = await operationsApi.createShare(studyId, 'physician_whatsapp', number);
       setLinksVersion((current) => current + 1);
       const text = physicianMessage(studyPublicLink(share, options.public_base_url), clinicName, options.patient_given_name || 'su paciente', studyLabel, String(data.get('doctor_name') ?? ''));
       const url = receptionWhatsAppUrl(number, text);

@@ -31,7 +31,7 @@ export function resultsMessage(link: string, clinic: string, bilingual: boolean,
  */
 export function physicianMessage(link: string, clinic: string, patientName: string, studyLabel: string, doctorName?: string | null): string {
   const greeting = doctorName?.trim() ? `Hola, Dr(a). ${doctorName.trim()}.` : 'Hola, doctor(a).';
-  return `${greeting} Le compartimos de ${clinic} el estudio de ${patientName} (${studyLabel}) en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá el apellido del paciente.`;
+  return `${greeting} Le compartimos de ${clinic} el estudio de ${patientName} (${studyLabel}) en este enlace seguro (sirve por 5 años):\n${link}\n\nPara abrirlo se le pedirá el apellido del paciente.`;
 }
 
 /** wa.me abre el WhatsApp instalado en la computadora (o WhatsApp Web) con el mensaje escrito. */
@@ -59,13 +59,19 @@ export function deliveryOrigin(requestedBy: string): string {
   return requestedBy === AUTO_SENDER ? 'Automático al firmar' : `Enviado por ${requestedBy}`;
 }
 
+/** La API manda el número completo con clave de país y sin signos; un correo o un número parcial va tal cual. */
+export function linkDestination(value: string): string {
+  if (!/^\d+$/.test(value)) return value;
+  return value.length === 12 && value.startsWith('52') ? displayPhone(value.slice(2)) : `+${value}`;
+}
+
 /** Cómo reconoce recepción un enlace activo: a dónde se mandó o de dónde salió. */
 export function linkOrigin(link: { purpose?: string | null; destinations: string[]; to_physician: boolean }): string {
-  const to = link.destinations.length ? ` a ${link.destinations.join(', ')}` : '';
-  if (link.to_physician) return `Enviado a un médico${to}`;
-  if (to) return `Enviado${to}`;
-  if (link.purpose === 'qr') return 'QR del estudio';
-  if (link.purpose === 'reception_whatsapp') return 'WhatsApp de recepción';
+  const to = link.destinations.map(linkDestination).join(', ');
+  if (link.to_physician) return to ? `Enviado a un médico: ${to}` : 'Enviado a un médico, sin número guardado';
+  if (to) return `Enviado a ${to}`;
+  if (link.purpose === 'qr') return 'QR del estudio, sin número';
+  if (link.purpose === 'reception_whatsapp') return 'WhatsApp de recepción, sin número guardado';
   return 'Enlace creado en recepción';
 }
 

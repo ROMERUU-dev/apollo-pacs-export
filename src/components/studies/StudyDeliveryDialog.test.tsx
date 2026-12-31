@@ -42,7 +42,7 @@ describe('StudyDeliveryDialog', () => {
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383809285?text='));
     expect(decodeURIComponent(popup.location.href)).toContain('https://portal.belstrel.com.mx/portal?token=abc');
     expect(decodeURIComponent(popup.location.href)).toContain('Los resultados de *Sofía*');
-    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp');
+    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp', '526383809285');
     expect(operationsApi.deliverStudy).not.toHaveBeenCalled();
     open.mockRestore();
   });
@@ -101,7 +101,7 @@ describe('StudyDeliveryDialog', () => {
     expect(text).toContain('Dr(a). Báez');
     expect(text).toContain('el estudio de Sofía');
     expect(text).not.toContain('Pérez');
-    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp');
+    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp', '526383835012');
     expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
     open.mockRestore();
   });
@@ -117,17 +117,17 @@ describe('StudyDeliveryDialog', () => {
   it('lists the active links and closes one only after confirming', async () => {
     const link = { created_at: '2026-12-21T17:00:00Z', expires_at: '2031-12-21T17:00:00Z', created_by: 'x', whole_history: true, to_physician: false, destinations: [] };
     vi.mocked(operationsApi.patientLinks).mockResolvedValueOnce([
-      { ...link, id: 'l1', destinations: ['•••• 9285'] }, { ...link, id: 'l2', purpose: 'qr' },
+      { ...link, id: 'l1', destinations: ['526383809285'] }, { ...link, id: 'l2', purpose: 'qr' },
     ]).mockResolvedValue([{ ...link, id: 'l2', purpose: 'qr' }]);
     vi.mocked(operationsApi.closePatientLink).mockResolvedValue(undefined as never);
     render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
-    expect(await screen.findByText('Enviado a •••• 9285')).toBeInTheDocument();
+    expect(await screen.findByText('Enviado a +52 638 380 9285')).toBeInTheDocument();
     fireEvent.click(screen.getAllByText('Anular')[0]);
     expect(operationsApi.closePatientLink).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Sí, anular'));
     expect(await screen.findByText('Enlace anulado. Ya no abre.')).toBeInTheDocument();
     expect(operationsApi.closePatientLink).toHaveBeenCalledWith('p1', 'l1');
-    await waitFor(() => expect(screen.queryByText('Enviado a •••• 9285')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Enviado a +52 638 380 9285')).not.toBeInTheDocument());
   });
 
   it('closes every link of the patient at once', async () => {

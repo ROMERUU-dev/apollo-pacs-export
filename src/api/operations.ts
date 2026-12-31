@@ -284,7 +284,7 @@ export const operationsApi = {
     method: 'POST', json: { content, content_html: contentHtml ?? null, status: final ? 'final' : 'draft', amendment_reason: amendmentReason || null },
   }),
   shares: (studyId: string) => required<Share[]>(`/studies/${studyId}/shares`),
-  createShare: (studyId: string, purpose: SharePurpose = 'link') => required<Share>(`/studies/${studyId}/shares?purpose=${purpose}`, { method: 'POST' }),
+  createShare: (studyId: string, purpose: SharePurpose = 'link', sentTo?: string) => required<Share>(`/studies/${studyId}/shares?purpose=${purpose}`, { method: 'POST', ...(sentTo ? { json: { sent_to: sentTo } } : {}) }),
   revokeShare: (studyId: string, shareId: string) => apiRequest(`/studies/${studyId}/shares/${shareId}`, { method: 'DELETE' }),
   patientLinks: (patientId: string) => required<PatientLink[]>(`/patients/${patientId}/links`),
   closePatientLink: (patientId: string, linkId: string) => apiRequest(`/patients/${patientId}/links/${linkId}`, { method: 'DELETE' }),
