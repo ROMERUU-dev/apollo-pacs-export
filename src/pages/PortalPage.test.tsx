@@ -96,7 +96,7 @@ describe('PortalPage consent gate', () => {
     expect(options[0]).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(options[1]);
-    fireEvent.change(screen.getByLabelText('Fecha de nacimiento del paciente'), { target: { value: '1990-01-01' } });
+    for (const [box, value] of [['Día', '01'], ['Mes', '01'], ['Año', '1990']]) fireEvent.change(screen.getByLabelText(box), { target: { value } });
     fireEvent.click(screen.getByRole('button', { name: /Ver mis resultados/ }));
     await screen.findByText('Tu consentimiento');
     expect(mockedVerify).toHaveBeenCalledWith({ birth_date: '1990-01-01' });

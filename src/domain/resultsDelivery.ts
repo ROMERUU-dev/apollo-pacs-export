@@ -19,10 +19,10 @@ export function resultsMessage(link: string, clinic: string, bilingual: boolean,
   const name = (givenName ?? '').trim();
   // Con el nombre de pila: varios pacientes pueden compartir un teléfono (mamá con sus hijos).
   const whose = name ? `Los resultados de *${name}*` : 'Sus resultados';
-  const spanish = `Hola, le escribimos de ${clinic}. ${whose} ya están disponibles en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá la fecha de nacimiento o el apellido del paciente.`;
+  const spanish = `Hola, le escribimos de ${clinic}. ${whose} ya están disponibles en este enlace seguro (le sirve por 5 años):\n${link}\n\nPara abrirlo se le pedirá la fecha de nacimiento o el apellido del paciente.`;
   if (!bilingual) return spanish;
   const englishWhose = name ? `${name}'s results are` : 'Your results are';
-  return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it expires in 72 hours). You will be asked for the patient's date of birth or last name.`;
+  return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it works for 5 years). You will be asked for the patient's date of birth or last name.`;
 }
 
 /**
@@ -57,6 +57,16 @@ export const AUTO_SENDER = 'report-signed';
 
 export function deliveryOrigin(requestedBy: string): string {
   return requestedBy === AUTO_SENDER ? 'Automático al firmar' : `Enviado por ${requestedBy}`;
+}
+
+/** Cómo reconoce recepción un enlace activo: a dónde se mandó o de dónde salió. */
+export function linkOrigin(link: { purpose?: string | null; destinations: string[]; to_physician: boolean }): string {
+  const to = link.destinations.length ? ` a ${link.destinations.join(', ')}` : '';
+  if (link.to_physician) return `Enviado a un médico${to}`;
+  if (to) return `Enviado${to}`;
+  if (link.purpose === 'qr') return 'QR del estudio';
+  if (link.purpose === 'reception_whatsapp') return 'WhatsApp de recepción';
+  return 'Enlace creado en recepción';
 }
 
 export function displayPhone(phone: string | null | undefined): string {
