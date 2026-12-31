@@ -19,10 +19,10 @@ export function resultsMessage(link: string, clinic: string, bilingual: boolean,
   const name = (givenName ?? '').trim();
   // Con el nombre de pila: varios pacientes pueden compartir un teléfono (mamá con sus hijos).
   const whose = name ? `Los resultados de *${name}*` : 'Sus resultados';
-  const spanish = `Hola, le escribimos de ${clinic}. ${whose} ya están disponibles en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá la fecha de nacimiento o el apellido del paciente.`;
+  const spanish = `Hola, le escribimos de ${clinic}. ${whose} ya están disponibles en este enlace seguro (le sirve por 5 años):\n${link}\n\nPara abrirlo se le pedirá la fecha de nacimiento o el apellido del paciente.`;
   if (!bilingual) return spanish;
   const englishWhose = name ? `${name}'s results are` : 'Your results are';
-  return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it expires in 72 hours). You will be asked for the patient's date of birth or last name.`;
+  return `${spanish}\n\nHello, this is ${clinic}. ${englishWhose} available at the secure link above (it works for 5 years). You will be asked for the patient's date of birth or last name.`;
 }
 
 /**
@@ -31,7 +31,7 @@ export function resultsMessage(link: string, clinic: string, bilingual: boolean,
  */
 export function physicianMessage(link: string, clinic: string, patientName: string, studyLabel: string, doctorName?: string | null): string {
   const greeting = doctorName?.trim() ? `Hola, Dr(a). ${doctorName.trim()}.` : 'Hola, doctor(a).';
-  return `${greeting} Le compartimos de ${clinic} el estudio de ${patientName} (${studyLabel}) en este enlace seguro (vence en 72 horas):\n${link}\n\nPara abrirlo se le pedirá el apellido del paciente.`;
+  return `${greeting} Le compartimos de ${clinic} el estudio de ${patientName} (${studyLabel}) en este enlace seguro (sirve por 5 años):\n${link}\n\nPara abrirlo se le pedirá el apellido del paciente.`;
 }
 
 /** wa.me abre el WhatsApp instalado en la computadora (o WhatsApp Web) con el mensaje escrito. */
@@ -57,6 +57,22 @@ export const AUTO_SENDER = 'report-signed';
 
 export function deliveryOrigin(requestedBy: string): string {
   return requestedBy === AUTO_SENDER ? 'Automático al firmar' : `Enviado por ${requestedBy}`;
+}
+
+/** La API manda el número completo con clave de país y sin signos; un correo o un número parcial va tal cual. */
+export function linkDestination(value: string): string {
+  if (!/^\d+$/.test(value)) return value;
+  return value.length === 12 && value.startsWith('52') ? displayPhone(value.slice(2)) : `+${value}`;
+}
+
+/** Cómo reconoce recepción un enlace activo: a dónde se mandó o de dónde salió. */
+export function linkOrigin(link: { purpose?: string | null; destinations: string[]; to_physician: boolean }): string {
+  const to = link.destinations.map(linkDestination).join(', ');
+  if (link.to_physician) return to ? `Enviado a un médico: ${to}` : 'Enviado a un médico, sin número guardado';
+  if (to) return `Enviado a ${to}`;
+  if (link.purpose === 'qr') return 'QR del estudio, sin número';
+  if (link.purpose === 'reception_whatsapp') return 'WhatsApp de recepción, sin número guardado';
+  return 'Enlace creado en recepción';
 }
 
 export function displayPhone(phone: string | null | undefined): string {

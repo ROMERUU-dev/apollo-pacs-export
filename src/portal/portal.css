@@ -123,6 +123,8 @@ html.portal-html, html.portal-html body { background: #f2f6fa; color: #13253d; }
 .portal-root .portal-field input { width: 100%; min-width: 0; padding: 13px 14px; border: 1.5px solid var(--p-border); border-radius: 6px; background: #f1f5f9; color: var(--p-ink); font-size: 16px; font-weight: 400; transition: border-color .18s ease, box-shadow .18s ease; }
 .portal-root .portal-field input::placeholder { color: #9aa7b8; }
 .portal-root .portal-field input:focus-visible { outline: none; border-color: var(--p-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-accent) 18%, transparent); }
+.portal-date { display: flex; gap: 10px; }.portal-date label { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; text-align: center; }.portal-date label.is-year { flex-grow: 1.5; }
+.portal-date small, .portal-date-example { color: var(--p-muted, #64748b); font-size: 13px; }.portal-root .portal-date input { padding-inline: 4px; font-size: 20px; text-align: center; }
 .portal-form-error { margin: 0; padding: 10px 12px; border-radius: 6px; background: #fdecec; color: #a12b2b; font-size: 14px; font-weight: 600; }
 /* Compuerta de consentimiento */
 .portal-consent-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--p-accent); font-weight: 700; font-size: 14px; text-decoration: none; }

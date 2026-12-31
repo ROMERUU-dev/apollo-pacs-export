@@ -128,6 +128,8 @@ export interface TicketSettings { id: string; commercial_name: string; legal_nam
 export interface ReportVersion { id: string; version: number; status: string; content: string; content_html?: string; amendment_reason?: string; author: string; finalized_at?: string }
 export interface Report { study_id: string; versions: ReportVersion[]; latest?: ReportVersion; final?: ReportVersion }
 export interface Share { id: string; expires_at: string; revoked_at?: string; token?: string; redeem_url?: string; public_url?: string | null }
+/** Un enlace activo del paciente, como lo describe la API para poder anularlo. */
+export interface PatientLink { id: string; created_at: string; expires_at: string; created_by: string; purpose?: string | null; destinations: string[]; whole_history: boolean; to_physician: boolean; last_opened_at?: string | null }
 export type SharePurpose = 'link' | 'qr' | 'reception_whatsapp' | 'physician_whatsapp';
 export type DeliveryChannel = 'email' | 'whatsapp';
 export interface DeliveryOptions { patient_id: string; email_masked?: string; phone_masked?: string; email_configured: boolean; whatsapp_configured: boolean; email_consented: boolean; whatsapp_consented: boolean; notice_version: string; phone?: string | null; whatsapp_number?: string | null; auto_send_enabled?: boolean; public_base_url?: string | null; patient_given_name?: string | null }
@@ -282,8 +284,11 @@ export const operationsApi = {
     method: 'POST', json: { content, content_html: contentHtml ?? null, status: final ? 'final' : 'draft', amendment_reason: amendmentReason || null },
   }),
   shares: (studyId: string) => required<Share[]>(`/studies/${studyId}/shares`),
-  createShare: (studyId: string, purpose: SharePurpose = 'link') => required<Share>(`/studies/${studyId}/shares?purpose=${purpose}`, { method: 'POST' }),
+  createShare: (studyId: string, purpose: SharePurpose = 'link', sentTo?: string) => required<Share>(`/studies/${studyId}/shares?purpose=${purpose}`, { method: 'POST', ...(sentTo ? { json: { sent_to: sentTo } } : {}) }),
   revokeShare: (studyId: string, shareId: string) => apiRequest(`/studies/${studyId}/shares/${shareId}`, { method: 'DELETE' }),
+  patientLinks: (patientId: string) => required<PatientLink[]>(`/patients/${patientId}/links`),
+  closePatientLink: (patientId: string, linkId: string) => apiRequest(`/patients/${patientId}/links/${linkId}`, { method: 'DELETE' }),
+  closePatientLinks: (patientId: string) => apiRequest(`/patients/${patientId}/links`, { method: 'DELETE' }),
   deliveryOptions: (studyId: string) => required<DeliveryOptions>(`/studies/${studyId}/delivery-options`),
   deliveries: (studyId: string) => required<StudyDelivery[]>(`/studies/${studyId}/deliveries`),
   deliverStudy: (studyId: string, channels: DeliveryChannel[], confirmConsent: boolean, noticeVersion: string) => required<StudyDelivery[]>(`/studies/${studyId}/deliveries`, {

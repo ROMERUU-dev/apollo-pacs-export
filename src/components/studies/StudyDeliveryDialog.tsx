@@ -3,6 +3,7 @@ import { operationsApi, type DeliveryChannel, type DeliveryOptions, type StudyDe
 import { CLINIC } from '../../brand';
 import { deliveryOrigin, displayPhone, isForeignNumber, physicianMessage, receptionWhatsAppUrl, resultsMessage, studyPublicLink, whatsappDigits } from '../../domain/resultsDelivery';
 import { PhoneField, composePhone, phoneProblem } from '../reception/PhoneField';
+import { ActiveLinks } from './ActiveLinks';
 import { QrCode, downloadQrPng } from './QrCode';
 
 const channelLabel = (channel: DeliveryChannel) => channel === 'email' ? 'Correo electrónico' : 'WhatsApp';
@@ -26,6 +27,8 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editingPhone, setEditingPhone] = useState(false);
+  /** Sube cuando se crea o se manda un enlace, para volver a pedir la lista de activos. */
+  const [linksVersion, setLinksVersion] = useState(0);
   const [qrLink, setQrLink] = useState<CreatedLink>();
   const [whatsappFallback, setWhatsappFallback] = useState<{ url: string; text: string }>();
   /** Mini ventana "¿A qué número?": se ve y se puede cambiar el número antes de abrir WhatsApp. */
@@ -82,7 +85,8 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         await operationsApi.updatePatientPhone(options.patient_id, composed);
         setOptions(await operationsApi.deliveryOptions(studyId));
       }
-      const share = await operationsApi.createShare(studyId, 'reception_whatsapp');
+      const share = await operationsApi.createShare(studyId, 'reception_whatsapp', number);
+      setLinksVersion((current) => current + 1);
       const text = resultsMessage(studyPublicLink(share, options.public_base_url), clinicName, isForeignNumber(number), options.patient_given_name);
       const url = receptionWhatsAppUrl(number, text);
       if (opened) { opened.opener = null; opened.location.href = url; }
@@ -107,7 +111,8 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     const opened = window.open('', '_blank');
     setBusy(true); setError(''); setNotice(''); setWhatsappFallback(undefined);
     try {
-      const share = await operationsApi.createShare(studyId, 'physician_whatsapp');
+      const share = await operationsApi.createShare(studyId, 'physician_whatsapp', number);
+      setLinksVersion((current) => current + 1);
       const text = physicianMessage(studyPublicLink(share, options.public_base_url), clinicName, options.patient_given_name || 'su paciente', studyLabel, String(data.get('doctor_name') ?? ''));
       const url = receptionWhatsAppUrl(number, text);
       if (opened) { opened.opener = null; opened.location.href = url; }
@@ -124,6 +129,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     setBusy(true); setError(''); setNotice('');
     try {
       const share = await operationsApi.createShare(studyId, 'qr');
+      setLinksVersion((current) => current + 1);
       setQrLink({ url: studyPublicLink(share, options?.public_base_url), expiresAt: share.expires_at });
     } catch (requestError) {
       setError(errorText(requestError, 'No se pudo crear el QR del estudio.'));
@@ -164,6 +170,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
     try {
       const deliveries = await operationsApi.deliverStudy(studyId, channels, consent, options.notice_version);
       setHistory([...deliveries, ...history]);
+      setLinksVersion((current) => current + 1);
       setNotice(deliveries.every((item) => item.status === 'provider_accepted')
         ? 'Enviado. Todavía no sabemos si el paciente ya lo abrió.'
         : 'Un envío falló. Revisa el historial.');
@@ -228,7 +235,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         {qrLink && <section className="qr-sheet" ref={qrRef} aria-label="QR del estudio">
           <div className="qr-sheet-print-title"><b>{clinicName}</b><span>{patientName}</span><span>{studyLabel}</span></div>
           <QrCode value={qrLink.url} title={`QR del estudio ${studyLabel}`} />
-          <p>Escanea con la cámara del celular para ver tus resultados. Vence el {new Date(qrLink.expiresAt).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+          <p>Escanea con la cámara del celular para ver tus resultados. Sirve hasta el {new Date(qrLink.expiresAt).toLocaleDateString('es-MX', { dateStyle: 'long' })}.</p>
           <output className="share-link">{qrLink.url}</output>
           <div className="qr-actions">
             <button type="button" onClick={printQr}>Imprimir</button>
@@ -240,7 +247,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         <details className="delivery-api">
           <summary>Enviar por correo o WhatsApp Business</summary>
           <form className="delivery-form" onSubmit={submit}>
-            <p>Se manda un enlace que vence en 72 horas, sin imágenes ni diagnóstico en el mensaje.</p>
+            <p>Se manda un enlace que sirve por 5 años, sin imágenes ni diagnóstico en el mensaje.</p>
             <label className={!emailReady ? 'delivery-channel unavailable' : 'delivery-channel'}>
               <input type="checkbox" checked={channels.includes('email')} disabled={!emailReady} onChange={() => toggle('email')} />
               <span><b>Correo electrónico</b><small>{options.email_masked ?? 'Paciente sin correo'} · {options.email_configured ? 'Listo' : 'Correo no configurado'}</small></span>
@@ -257,6 +264,7 @@ export function StudyDeliveryDialog({ studyId, studyLabel, patientName, onClose,
         </details>
       </>}
       {error && <div className="inline-notice error">{error}</div>}{notice && <div className="inline-notice success">{notice}</div>}
+      {options && <ActiveLinks patientId={options.patient_id} version={linksVersion} onClosed={() => { setQrLink(undefined); setWhatsappFallback(undefined); }} />}
       <section className="delivery-history"><div className="panel-kicker">Historial de envíos</div>{history.map((item) => <div key={item.id}><span><b>{channelLabel(item.channel)}</b><small>{item.destination_masked} · {new Date(item.created_at).toLocaleString('es-MX')} · {deliveryOrigin(item.requested_by)}</small></span><i className={`status-pill ${item.status}`}>{item.status === 'provider_accepted' ? 'Enviado' : item.status === 'failed' ? 'Falló' : 'Pendiente'}</i></div>)}{!history.length && <p>Sin envíos registrados.</p>}</section>
     </section>
   </div>;

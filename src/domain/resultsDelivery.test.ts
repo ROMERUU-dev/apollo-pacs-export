@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryOrigin, displayPhone, isForeignNumber, receptionWhatsAppUrl, resultsMessage, studyPublicLink } from './resultsDelivery';
+import { deliveryOrigin, displayPhone, isForeignNumber, linkOrigin, receptionWhatsAppUrl, resultsMessage, studyPublicLink } from './resultsDelivery';
 
 describe('resultsDelivery', () => {
   it('prefers the public portal link from the API', () => {
@@ -32,4 +32,14 @@ describe('whatsappDigits', () => {
     ['6383809285', '526383809285'], ['+1 6025551234', '16025551234'], ['5216383809285', '526383809285'],
     ['526383809285', '526383809285'], ['12345', ''], ['', ''], [null, ''],
   ])('%s → %s', (stored, expected) => { expect(whatsappDigits(stored)).toBe(expected); });
+});
+
+describe('linkOrigin', () => {
+  it('shows the whole number so reception knows which link to close', () => {
+    const link = { purpose: null, destinations: ['526383809285'], to_physician: false };
+    expect(linkOrigin(link)).toBe('Enviado a +52 638 380 9285');
+    expect(linkOrigin({ ...link, destinations: ['16025551234'], to_physician: true })).toBe('Enviado a un médico: +16025551234');
+    expect(linkOrigin({ ...link, destinations: ['•••• 1122'] })).toBe('Enviado a •••• 1122');
+    expect(linkOrigin({ ...link, destinations: [], purpose: 'qr' })).toBe('QR del estudio, sin número');
+  });
 });

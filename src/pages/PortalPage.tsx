@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { operationsApi, type ReportVersion } from '../api/operations';
 import { BRAND } from '../brand';
 import { BelkaLogo } from '../components/brand';
+import { BirthDateField } from '../components/portal/BirthDateField';
 import { sanitizeReportHtml } from '../components/reporter';
 import { FALLBACK_BRAND, loadBrand, type ClinicBrand } from '../portal/branding';
 import { formatPatientName } from '../portal/patientName';
@@ -32,6 +33,7 @@ const TEXTS = {
     gateText: 'Este enlace es personal. Para proteger los resultados, escribe el apellido paterno del paciente o su fecha de nacimiento.',
     gateGroup: 'Dato para confirmar la identidad', birthDate: 'Fecha de nacimiento', lastName: 'Apellido paterno',
     birthDateField: 'Fecha de nacimiento del paciente', lastNameField: 'Apellido paterno del paciente', lastNamePlaceholder: 'Por ejemplo: García',
+    day: 'Día', month: 'Mes', year: 'Año', birthExample: 'Con números. El 5 de septiembre de 1985 es 05 09 1985', badDate: 'Esa fecha no existe. Revisa el día, el mes y el año.',
     verifying: 'Verificando…', seeResults: 'Ver mis resultados',
     consentEyebrow: 'Antes de ver tus estudios', consentTitle: 'Tu consentimiento',
     consentIntro: 'Para mostrarte tus imágenes e informes tratamos tus datos personales sensibles de salud y te los entregamos de forma digital. Lee el Aviso de Privacidad y confirma tu consentimiento para continuar.',
@@ -42,7 +44,7 @@ const TEXTS = {
     consentError: 'No pudimos registrar tu consentimiento. Inténtalo de nuevo.',
     attemptsLeft: (n: number) => n === 1 ? 'Te queda 1 intento.' : `Te quedan ${n} intentos.`,
     mismatch: (n: number) => n === 1 ? 'La información no coincide. Te queda 1 intento.' : `La información no coincide. Te quedan ${n} intentos.`,
-    expiredTitle: 'Este enlace ya no está activo', expiredText: 'Los enlaces son personales y caducan a las 72 horas, o se cierran si se abren en otra sesión.',
+    expiredTitle: 'Este enlace ya no está activo', expiredText: 'Vuelve a abrirlo desde el mensaje que te mandamos. Si sigue sin abrir, pide uno nuevo.',
     lockedTitle: 'Por seguridad, este enlace se desactivó', lockedText: 'Se agotaron los intentos para confirmar la identidad del paciente. Pide un enlace nuevo y vuelve a intentarlo.',
     otherTitle: 'No pudimos cargar tus resultados', otherText: 'Revisa tu conexión e inténtalo de nuevo en unos minutos.',
     newLink: 'Pedir un enlace nuevo por WhatsApp', keyword: 'Revisar Estudios', writeHint: 'Escribe', writeHintTail: 'y te responderemos con un enlace nuevo.', callHint: 'También puedes llamar al',
@@ -60,6 +62,7 @@ const TEXTS = {
     gateText: "This link is personal. To protect the results, enter the patient's last name or date of birth.",
     gateGroup: 'Information used to confirm identity', birthDate: 'Date of birth', lastName: 'Last name',
     birthDateField: "Patient's date of birth", lastNameField: "Patient's last name", lastNamePlaceholder: 'For example: Garcia',
+    day: 'Day', month: 'Month', year: 'Year', birthExample: 'Numbers only. September 5, 1985 is 09 05 1985', badDate: 'That date does not exist. Check the day, the month and the year.',
     verifying: 'Verifying…', seeResults: 'See my results',
     consentEyebrow: 'Before you see your studies', consentTitle: 'Your consent',
     consentIntro: 'To show your images and reports we process your sensitive personal health data and deliver it to you digitally. Read the Privacy Notice and confirm your consent to continue.',
@@ -70,7 +73,7 @@ const TEXTS = {
     consentError: 'We could not record your consent. Please try again.',
     attemptsLeft: (n: number) => n === 1 ? 'You have 1 attempt left.' : `You have ${n} attempts left.`,
     mismatch: (n: number) => n === 1 ? 'The information does not match. You have 1 attempt left.' : `The information does not match. You have ${n} attempts left.`,
-    expiredTitle: 'This link is no longer active', expiredText: 'Links are personal and expire after 72 hours, or close if opened in another session.',
+    expiredTitle: 'This link is no longer active', expiredText: 'Open it again from the message we sent you. If it still does not open, request a new one.',
     lockedTitle: 'For your safety, this link was disabled', lockedText: "The attempts to confirm the patient's identity ran out. Request a new link and try again.",
     otherTitle: 'We could not load your results', otherText: 'Check your connection and try again in a few minutes.',
     newLink: 'Request a new link on WhatsApp', keyword: 'Revisar Estudios', writeHint: 'Send', writeHintTail: 'and we will reply with a new link.', callHint: 'You can also call',
@@ -253,8 +256,7 @@ function VerifyCard({ attemptsLeft, message, submitting, onSubmit, t }: { attemp
   const [method, setMethod] = useState<IdentityMethod>('last_name');
   const [birthDate, setBirthDate] = useState('');
   const [lastName, setLastName] = useState('');
-  const today = new Date().toISOString().slice(0, 10);
-  const canSubmit = method === 'birth_date' ? birthDate.length === 10 : lastName.trim().length >= 2;
+  const canSubmit = method === 'birth_date' ? birthDate !== '' : lastName.trim().length >= 2;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -274,10 +276,7 @@ function VerifyCard({ attemptsLeft, message, submitting, onSubmit, t }: { attemp
           <button type="button" role="radio" aria-checked={method === 'birth_date'} className={method === 'birth_date' ? 'is-active' : ''} onClick={() => setMethod('birth_date')}>{t.birthDate}</button>
         </div>
         {method === 'birth_date' ? (
-          <label className="portal-field">
-            <span>{t.birthDateField}</span>
-            <input type="date" value={birthDate} max={today} min="1900-01-01" onChange={(event) => setBirthDate(event.target.value)} autoFocus required />
-          </label>
+          <BirthDateField label={t.birthDateField} texts={t} monthFirst={t.locale === 'en-US'} onChange={setBirthDate} />
         ) : (
           <label className="portal-field">
             <span>{t.lastNameField}</span>

@@ -8,6 +8,7 @@ vi.mock('../../api/operations', () => ({
   operationsApi: {
     deliveryOptions: vi.fn(), deliveries: vi.fn(), createShare: vi.fn(), updatePatientPhone: vi.fn(),
     deliverStudy: vi.fn(), revokeDeliveryConsent: vi.fn(),
+    patientLinks: vi.fn(), closePatientLink: vi.fn(), closePatientLinks: vi.fn(),
   },
 }));
 
@@ -23,6 +24,7 @@ describe('StudyDeliveryDialog', () => {
     vi.mocked(operationsApi.deliveryOptions).mockResolvedValue(options);
     vi.mocked(operationsApi.deliveries).mockResolvedValue([{ id: 'd1', study_id: 'st1', patient_id: 'p1', channel: 'whatsapp', provider: 'meta_cloud_api', destination_masked: '•••• 9285', status: 'provider_accepted', requested_by: 'report-signed', created_at: '2026-12-21T17:00:00Z' }]);
     vi.mocked(operationsApi.createShare).mockResolvedValue(share);
+    vi.mocked(operationsApi.patientLinks).mockResolvedValue([]);
   });
 
   it('shows the patient phone, the automatic send and its history', async () => {
@@ -40,7 +42,7 @@ describe('StudyDeliveryDialog', () => {
     await waitFor(() => expect(popup.location.href).toContain('https://wa.me/526383809285?text='));
     expect(decodeURIComponent(popup.location.href)).toContain('https://portal.belstrel.com.mx/portal?token=abc');
     expect(decodeURIComponent(popup.location.href)).toContain('Los resultados de *Sofía*');
-    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp');
+    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'reception_whatsapp', '526383809285');
     expect(operationsApi.deliverStudy).not.toHaveBeenCalled();
     open.mockRestore();
   });
@@ -99,7 +101,7 @@ describe('StudyDeliveryDialog', () => {
     expect(text).toContain('Dr(a). Báez');
     expect(text).toContain('el estudio de Sofía');
     expect(text).not.toContain('Pérez');
-    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp');
+    expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'physician_whatsapp', '526383835012');
     expect(operationsApi.updatePatientPhone).not.toHaveBeenCalled();
     open.mockRestore();
   });
@@ -110,6 +112,33 @@ describe('StudyDeliveryDialog', () => {
     expect(await screen.findByRole('img', { name: /QR del estudio/ })).toBeInTheDocument();
     expect(operationsApi.createShare).toHaveBeenCalledWith('st1', 'qr');
     expect(screen.getByText(share.public_url)).toBeInTheDocument();
+  });
+
+  it('lists the active links and closes one only after confirming', async () => {
+    const link = { created_at: '2026-12-21T17:00:00Z', expires_at: '2031-12-21T17:00:00Z', created_by: 'x', whole_history: true, to_physician: false, destinations: [] };
+    vi.mocked(operationsApi.patientLinks).mockResolvedValueOnce([
+      { ...link, id: 'l1', destinations: ['526383809285'] }, { ...link, id: 'l2', purpose: 'qr' },
+    ]).mockResolvedValue([{ ...link, id: 'l2', purpose: 'qr' }]);
+    vi.mocked(operationsApi.closePatientLink).mockResolvedValue(undefined as never);
+    render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
+    expect(await screen.findByText('Enviado a +52 638 380 9285')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('Anular')[0]);
+    expect(operationsApi.closePatientLink).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Sí, anular'));
+    expect(await screen.findByText('Enlace anulado. Ya no abre.')).toBeInTheDocument();
+    expect(operationsApi.closePatientLink).toHaveBeenCalledWith('p1', 'l1');
+    await waitFor(() => expect(screen.queryByText('Enviado a +52 638 380 9285')).not.toBeInTheDocument());
+  });
+
+  it('closes every link of the patient at once', async () => {
+    const link = { created_at: '2026-12-21T17:00:00Z', expires_at: '2031-12-21T17:00:00Z', created_by: 'x', whole_history: true, to_physician: false, destinations: [] };
+    vi.mocked(operationsApi.patientLinks).mockResolvedValueOnce([{ ...link, id: 'l1' }, { ...link, id: 'l2' }]).mockResolvedValue([]);
+    vi.mocked(operationsApi.closePatientLinks).mockResolvedValue(undefined as never);
+    render(<StudyDeliveryDialog studyId="st1" studyLabel="DX · Tórax" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByText('Anular todos'));
+    fireEvent.click(screen.getByText('Sí, anular'));
+    await waitFor(() => expect(operationsApi.closePatientLinks).toHaveBeenCalledWith('p1'));
+    expect(await screen.findByText('Se anularon todos los enlaces.')).toBeInTheDocument();
   });
 
   it('saves a corrected US phone on the patient', async () => {

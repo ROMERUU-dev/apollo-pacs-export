@@ -159,6 +159,11 @@ function route(path: string, method: string, body: unknown): { data: unknown; he
   }
   const shares = path.match(/^\/studies\/([^/]+)\/shares$/);
   if (shares) return { data: method === 'POST' ? { id: 'share-demo', study_id: shares[1], redeem_url: '/portal?token=demo', public_url: 'https://portal.belstrel.com.mx/portal?token=demo', expires_at: iso(23, 59) } : [] };
+  if (/^\/patients\/[^/]+\/links(\/[^/]+)?$/.test(path)) return { data: method === 'DELETE' ? undefined : [
+    { id: 'l1', created_at: iso(10, 42), expires_at: '2031-12-31T17:42:00Z', created_by: 'report-signed', purpose: null, destinations: ['526383809285'], whole_history: true, to_physician: false, last_opened_at: iso(11, 5) },
+    { id: 'l2', created_at: iso(10, 15), expires_at: '2031-12-31T17:15:00Z', created_by: 'recepcion', purpose: 'qr', destinations: [], whole_history: true, to_physician: false, last_opened_at: null },
+    { id: 'l3', created_at: iso(9, 50), expires_at: '2031-12-31T16:50:00Z', created_by: 'recepcion', purpose: 'physician_whatsapp', destinations: ['526381234567'], whole_history: false, to_physician: true, last_opened_at: null },
+  ] };
   if (/^\/studies\/[^/]+\/delivery-options$/.test(path)) return { data: { patient_id: 'p-demo', phone: '6383809285', phone_masked: '•••• 9285', whatsapp_number: '526383809285', email_configured: false, whatsapp_configured: true, email_consented: false, whatsapp_consented: false, notice_version: '2026-07', auto_send_enabled: true, public_base_url: 'https://portal.belstrel.com.mx' } };
   const deliveries = path.match(/^\/studies\/([^/]+)\/deliveries$/);
   if (deliveries && method === 'GET') return { data: [{ id: 'd-demo', study_id: deliveries[1], patient_id: 'p-demo', channel: 'whatsapp', provider: 'meta_cloud_api', destination_masked: '•••• 9285', status: 'provider_accepted', requested_by: 'report-signed', created_at: iso(10, 42) }] };
